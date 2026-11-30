@@ -225,14 +225,6 @@ fun HomeScreen(
                     }
                     item {
                         AiFeatureChip(
-                            title = "AI Chatbot",
-                            subtitle = "Housing Assistant",
-                            icon = Icons.Default.Chat,
-                            onClick = onNavigateToChat
-                        )
-                    }
-                    item {
-                        AiFeatureChip(
                             title = "Utility Predictor",
                             subtitle = "Cost Estimator",
                             icon = Icons.Default.Analytics,

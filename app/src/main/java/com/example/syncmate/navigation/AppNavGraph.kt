@@ -23,10 +23,8 @@ import com.example.syncmate.data.repository.NetworkContractRepositoryImpl
 import com.example.syncmate.data.repository.NetworkFakeListingRepositoryImpl
 import com.example.syncmate.data.repository.NetworkHousingRepositoryImpl
 import com.example.syncmate.data.repository.NetworkPredictionRepositoryImpl
-import com.example.syncmate.data.repository.NetworkChatRepositoryImpl
 import com.example.syncmate.ui.components.AmbientLiveBackground
 import com.example.syncmate.ui.screens.chat.ChatListScreen
-import com.example.syncmate.ui.screens.chat.ChatScreen
 import com.example.syncmate.ui.screens.chat.DirectChatScreen
 import com.example.syncmate.ui.screens.comparelistings.CompareListingsScreen
 import com.example.syncmate.ui.screens.contractguard.ContractGuardScreen
@@ -67,7 +65,6 @@ import com.example.syncmate.ui.screens.welcome.WelcomeScreen
 import com.example.syncmate.ui.theme.SyncmateTheme
 import com.example.syncmate.viewmodel.AuthViewModel
 import com.example.syncmate.viewmodel.ChatListViewModel
-import com.example.syncmate.viewmodel.ChatViewModel
 import com.example.syncmate.viewmodel.ContractViewModel
 import com.example.syncmate.viewmodel.DashboardViewModel
 import com.example.syncmate.viewmodel.DirectChatViewModel
@@ -104,7 +101,6 @@ fun AppNavGraph(
     val predictionRepository = remember { NetworkPredictionRepositoryImpl(apiService) }
     val fakeListingRepository = remember { NetworkFakeListingRepositoryImpl(apiService) }
     val contractRepository = remember { NetworkContractRepositoryImpl(apiService) }
-    val chatRepository = remember { NetworkChatRepositoryImpl(apiService, appPreferences) }
 
     // Shared ViewModels
     val authViewModel: AuthViewModel = viewModel(factory = SimpleViewModelFactory { AuthViewModel(authRepository) })
@@ -113,7 +109,6 @@ fun AppNavGraph(
     val predictionViewModel: PredictionViewModel = viewModel(factory = SimpleViewModelFactory { PredictionViewModel(predictionRepository) })
     val fakeListingViewModel: FakeListingViewModel = viewModel(factory = SimpleViewModelFactory { FakeListingViewModel(fakeListingRepository) })
     val contractViewModel: ContractViewModel = viewModel(factory = SimpleViewModelFactory { ContractViewModel(contractRepository) })
-    val chatViewModel: ChatViewModel = viewModel(factory = SimpleViewModelFactory { ChatViewModel(chatRepository) })
     val settingsViewModel: SettingsViewModel = viewModel(factory = SimpleViewModelFactory { SettingsViewModel(appPreferences) })
     val dashboardViewModel: DashboardViewModel = viewModel(factory = SimpleViewModelFactory { DashboardViewModel(authRepository, housingRepository) })
     val onboardingQuizViewModel: OnboardingQuizViewModel = viewModel(factory = SimpleViewModelFactory { OnboardingQuizViewModel(authRepository) })
@@ -452,15 +447,6 @@ fun AppNavGraph(
                     onOpenDirectChat = { chatId, otherUserId, otherUserName ->
                         navController.navigate(Screen.DirectChat.createRoute(chatId, otherUserId, otherUserName))
                     },
-                    onOpenAiAssistant = { navController.navigate("ai_chat") },
-                    onNavigateBack = { navController.popBackStack() }
-                )
-            }
-
-            // AI Assistant Chat Screen
-            composable("ai_chat") {
-                ChatScreen(
-                    chatViewModel = chatViewModel,
                     onNavigateBack = { navController.popBackStack() }
                 )
             }

@@ -3,8 +3,6 @@ package com.example.syncmate.data.remote
 import com.example.syncmate.data.remote.dto.AnalyzeContractRequestDto
 import com.example.syncmate.data.remote.dto.ApiResponse
 import com.example.syncmate.data.remote.dto.AuthResponseDto
-import com.example.syncmate.data.remote.dto.ChatRequestDto
-import com.example.syncmate.data.remote.dto.ChatResponseDto
 import com.example.syncmate.data.remote.dto.ContractSummaryDto
 import com.example.syncmate.data.remote.dto.CreateListingRequestDto
 import com.example.syncmate.data.remote.dto.DashboardSummaryDto
@@ -22,10 +20,13 @@ import com.example.syncmate.data.remote.dto.ScanListingRequestDto
 import com.example.syncmate.data.remote.dto.UpdateProfileRequestDto
 import com.example.syncmate.data.remote.dto.UserDto
 import com.example.syncmate.data.remote.dto.VerifyEmailRequestDto
+import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.Part
 import retrofit2.http.Query
 
 typealias SyncMateApiService = ApiService
@@ -89,6 +90,13 @@ interface ApiService {
     @POST("analyze_contract")
     suspend fun analyzeContract(@Body request: AnalyzeContractRequestDto): Response<ApiResponse<ContractSummaryDto>>
 
+    @Multipart
+    @POST("analyze_contract")
+    suspend fun analyzeContractMultipart(@Part file: MultipartBody.Part): Response<ApiResponse<ContractSummaryDto>>
+
+    @POST("contract_feedback")
+    suspend fun submitContractFeedback(@Body request: com.example.syncmate.data.remote.dto.ContractFeedbackRequestDto): Response<ApiResponse<Map<String, String>>>
+
     // AI Module 4: Roommate Compatibility Matcher
     @GET("roommates/matches.php")
     suspend fun getRoommateMatches(): Response<ApiResponse<List<RoommateProfileDto>>>
@@ -123,10 +131,6 @@ interface ApiService {
 
     @GET("chats/get_messages")
     suspend fun getDirectChatMessages(@Query("chat_id") chatId: String): Response<ApiResponse<List<com.example.syncmate.data.remote.dto.DirectMessageDto>>>
-
-    // AI Chatbot Assistant: Dynamic Conversational AI Integration
-    @POST("chat")
-    suspend fun sendChatMessage(@Body request: ChatRequestDto): Response<ApiResponse<ChatResponseDto>>
 
     @GET("dashboard/summary.php")
     suspend fun getDashboardSummary(): Response<ApiResponse<DashboardSummaryDto>>

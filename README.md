@@ -176,3 +176,51 @@ Run the Kotlin unit test suite covering password strength rules, university doma
 
 ## 📄 License
 This project is licensed under the Apache License 2.0.
+
+
+---
+
+## Contract Guard — In-House ML Pipeline
+
+Contract Guard is powered 100% by self-trained open-source ML models (`scikit-learn`, `sklearn-crfsuite`, `numpy`, `pandas`, `joblib`), with zero external AI APIs or pretrained third-party language models.
+
+### 1. Windows Setup (Python, Tesseract OCR, Poppler)
+1. Install Python dependencies:
+   ```powershell
+   pip install scikit-learn numpy pandas joblib sklearn-crfsuite python-docx pytesseract pdf2image Pillow python-multipart pypdf pytest
+   ```
+2. Install **Tesseract OCR** (for scanned PDFs & phone photos):
+   - Download the Windows installer from UB Mannheim (`tesseract-ocr-w64-setup-*.exe`).
+   - Install to `C:\Program Files\Tesseract-OCR` and add it to your system `PATH`.
+3. Install **Poppler for Windows** (for PDF-to-image rendering during OCR fallback):
+   - Download the latest Poppler Windows release (`Release-*-0.zip`), extract to `C:\poppler`, and add `C:\poppler\Library\bin` to `PATH`.
+
+### 2. Build Dataset, Label New Data, Train & Evaluate
+```powershell
+# 1. Build 5,200+ original clauses, NER sequences, documents, and grouped splits
+python -m ml.contract_guard.build_dataset
+
+# 2. (Optional) Interactively label a raw contract (auto-anonymizes PII)
+python -m ml.contract_guard.label_tool --interactive path/to/contract.txt --doc-id real_001
+
+# 3. (Optional) Import your own labeled CSV (columns: clause_text,labels,severity)
+python -m ml.contract_guard.label_tool --import-csv path/to/my_labels.csv --source licensed_real
+
+# 4. (Optional) Review opt-in user feedback queue
+python -m ml.contract_guard.review_feedback
+
+# 5. Train all 5 models & evaluate on grouped test + Hard Set
+python -m ml.contract_guard.train --all
+python -m ml.contract_guard.evaluate --promote-if-better
+```
+- Artifacts are versioned under `ml/contract_guard/artifacts/model_v*.joblib` with `metadata.json`, `metrics.json`, `evaluation_report.md`, and `latest.txt`.
+- Promotion gate: `--promote-if-better` only promotes a candidate model if its Hard Set Macro-F1 is not worse than the currently active model.
+
+### 3. Manual Test Checklist
+- [ ] Start backend (`python -m uvicorn main:app --host 0.0.0.0 --port 8000`) and verify `/health` shows `module_2_contract_guard: true`.
+- [ ] Upload `tests/fixtures/fair_lease.txt`: verify low risk score, extracted INR rent/deposit, and `IN_HOUSE_ML` + disclaimer.
+- [ ] Upload `tests/fixtures/predatory_lease.txt`: verify multiple `NON_REFUNDABLE_DEPOSIT` clauses flagged, high risk score, and actionable advice.
+- [ ] Upload `tests/fixtures/tricky_negations.txt`: verify negation/hard-negative clauses are NOT flagged.
+- [ ] Upload `tests/fixtures/non_lease_invoice.txt`: verify `NOT A LEASE` badge and `overall_risk_score == null`.
+- [ ] Upload an empty/corrupt file: verify HTTP 422 error shown honestly (no fake fallback).
+- [ ] Submit clause feedback ("Helpful" / "Not correct") with opt-in consent and confirm it appears in `ml/contract_guard/data/labeled/feedback_queue.jsonl`.

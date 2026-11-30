@@ -75,8 +75,8 @@ class ResponseParsingTest {
         val parsed = gson.fromJson(json, ContractSummaryDto::class.java)
 
         assertEquals("contract_abc_123", parsed.id)
-        assertEquals(14000.0, parsed.monthlyRent, 0.01)
-        assertEquals(28000.0, parsed.securityDeposit, 0.01)
+        assertEquals(14000.0, parsed.monthlyRent!!, 0.01)
+        assertEquals(28000.0, parsed.securityDeposit!!, 0.01)
         assertEquals(85, parsed.overallRiskScore)
         assertTrue(parsed.isAnalysisVerified)
         assertEquals(1, parsed.flaggedClauses.size)

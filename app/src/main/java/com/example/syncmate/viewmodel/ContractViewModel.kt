@@ -13,7 +13,8 @@ data class ContractUiState(
     val isLoading: Boolean = false,
     val selectedFileName: String? = null,
     val summary: ContractSummary? = null,
-    val error: String? = null
+    val error: String? = null,
+    val feedbackMessage: String? = null
 )
 
 class ContractViewModel(
@@ -24,7 +25,13 @@ class ContractViewModel(
     val uiState: StateFlow<ContractUiState> = _uiState.asStateFlow()
 
     fun analyzeContract(fileName: String, fileBytes: ByteArray? = null, onSuccess: (() -> Unit)? = null) {
-        _uiState.value = _uiState.value.copy(selectedFileName = fileName, summary = null, isLoading = true, error = null)
+        _uiState.value = _uiState.value.copy(
+            selectedFileName = fileName,
+            summary = null,
+            isLoading = true,
+            error = null,
+            feedbackMessage = null
+        )
         viewModelScope.launch {
             val result = contractRepository.analyzeContractDocument(fileName, fileBytes)
             result.onSuccess { summary ->
@@ -36,6 +43,33 @@ class ContractViewModel(
         }
     }
 
+    fun submitClauseFeedback(
+        clauseText: String,
+        feedbackType: String,
+        predictedCategory: String? = null,
+        suggestedCategory: String? = null,
+        consentGiven: Boolean
+    ) {
+        viewModelScope.launch {
+            val res = contractRepository.submitClauseFeedback(
+                clauseText = clauseText,
+                feedbackType = feedbackType,
+                predictedCategory = predictedCategory,
+                suggestedCategory = suggestedCategory,
+                consentGiven = consentGiven
+            )
+            res.onSuccess {
+                _uiState.value = _uiState.value.copy(feedbackMessage = "Thank you! Feedback queued for human review.")
+            }.onFailure { ex ->
+                _uiState.value = _uiState.value.copy(feedbackMessage = ex.message ?: "Feedback could not be sent.")
+            }
+        }
+    }
+
+    fun clearFeedbackMessage() {
+        _uiState.value = _uiState.value.copy(feedbackMessage = null)
+    }
+
     fun resetState() {
         _uiState.value = ContractUiState()
     }
@@ -43,4 +77,3 @@ class ContractViewModel(
 
 // Backward-compatible alias for ContractGuardViewModel
 typealias ContractGuardViewModel = ContractViewModel
-

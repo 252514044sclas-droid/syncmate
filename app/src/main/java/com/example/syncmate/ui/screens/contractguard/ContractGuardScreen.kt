@@ -113,11 +113,17 @@ fun ContractGuardScreen(
 
             if (uiState.summary != null) {
                 val summary = uiState.summary!!
-                val riskScore = summary.overallRiskScore
+                val isNotALease = summary.documentType == "NOT_A_LEASE"
+                val riskScore = summary.overallRiskScore ?: 0
                 val criticalCount = summary.flaggedClauses.count { it.severity.equals("CRITICAL", ignoreCase = true) }
 
                 // Theme styling based on calibrated scam risk score
                 val (badgeText, badgeColor, badgeIcon) = when {
+                    isNotALease -> Triple(
+                        "NOT A LEASE DOCUMENT",
+                        IndigoPrimary,
+                        Icons.Default.Warning
+                    )
                     riskScore >= 70 -> Triple(
                         "$riskScore% SCAM RISK — DO NOT SIGN OR PAY",
                         Color(0xFFEF4444), // Crimson / RoseError
@@ -250,17 +256,19 @@ fun ContractGuardScreen(
                 Row(modifier = Modifier.fillMaxWidth()) {
                     ContractMetricCard(
                         title = "Monthly Rent",
-                        value = CurrencyFormatter.formatInr(summary.monthlyRent),
+                        value = summary.monthlyRent?.let { CurrencyFormatter.formatInr(it) } ?: "Not mentioned",
                         icon = Icons.Default.AttachMoney,
-                        accentColor = EmeraldSuccess,
+                        accentColor = if (summary.monthlyRent != null) EmeraldSuccess else TextSecondary,
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
+                    val dep = summary.securityDeposit
+                    val rent = summary.monthlyRent
                     ContractMetricCard(
                         title = "Deposit Required",
-                        value = CurrencyFormatter.formatInr(summary.securityDeposit),
+                        value = dep?.let { CurrencyFormatter.formatInr(it) } ?: "Not mentioned",
                         icon = Icons.Default.Security,
-                        accentColor = if (summary.securityDeposit > summary.monthlyRent * 3) RoseError else IndigoPrimary,
+                        accentColor = if (dep != null && rent != null && dep > rent * 3) RoseError else IndigoPrimary,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -268,17 +276,18 @@ fun ContractGuardScreen(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Row(modifier = Modifier.fillMaxWidth()) {
+                    val noticeDays = summary.noticePeriodDays
                     ContractMetricCard(
                         title = "Notice Period",
-                        value = "${summary.noticePeriodDays} Days",
+                        value = noticeDays?.let { "$it Days" } ?: "Not mentioned",
                         icon = Icons.Default.HourglassBottom,
-                        accentColor = if (summary.noticePeriodDays <= 7) RoseError else TextPrimary,
+                        accentColor = if (noticeDays != null && noticeDays <= 7) RoseError else TextPrimary,
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     ContractMetricCard(
                         title = "Lease Duration",
-                        value = summary.leaseTerm,
+                        value = summary.leaseTerm ?: "Not mentioned",
                         icon = Icons.Default.CalendarMonth,
                         accentColor = TextPrimary,
                         modifier = Modifier.weight(1f)

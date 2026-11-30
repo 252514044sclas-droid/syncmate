@@ -1,0 +1,11 @@
+FRESH MART SUPERSTORE - TAX INVOICE #88412
+Date: 2026-11-20
+Items:
+- Basmati Rice 5kg: Rs. 450.00
+- Toor Dal 2kg: Rs. 280.00
+- Olive Oil 1L: Rs. 620.00
+CGST 2.5%: Rs. 33.75
+SGST 2.5%: Rs. 33.75
+Total Paid via UPI: Rs. 1,417.50
+Thank you for shopping with Fresh Mart!
+

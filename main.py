@@ -117,8 +117,10 @@ async def verify_firebase_token(
         return {"uid": "anonymous", "email": "dev@student.edu"}
 
     if not auth_cred or not auth_cred.credentials:
-        # Fallback to dev user in development/microservice mode
-        return {"uid": "student_user", "email": "student@syncmate.edu"}
+        raise HTTPException(
+            status_code=401,
+            detail="Missing Authorization header or Bearer token"
+        )
 
     token = auth_cred.credentials
 
@@ -172,26 +174,19 @@ for rpath in possible_rent_paths:
         except Exception as e:
             print(f"[!] Warning loading {rpath}: {e}")
 
-contract_guard_model = None
-contract_guard_artifact = None
-possible_contract_paths = [
-    os.path.join(ML_DIR, "contract_guard_model.pkl"),
-    os.path.join(ROOT_DIR, "contract_guard_model.pkl")
-]
+from ml.contract_guard.extraction import ExtractionError, extract_text_from_bytes
+from ml.contract_guard.label_tool import anonymize_text
+from ml.contract_guard.predict import ContractGuardPredictor, ModelNotReadyError, predict_contract
 
-for cpath in possible_contract_paths:
-    if os.path.exists(cpath):
-        try:
-            loaded = joblib.load(cpath)
-            if isinstance(loaded, dict) and "model" in loaded:
-                contract_guard_model = loaded["model"]
-                contract_guard_artifact = loaded
-            else:
-                contract_guard_model = loaded
-            print(f"[*] Loaded Contract Guard AI Model from {cpath}")
-            break
-        except Exception as e:
-            print(f"[!] Warning loading {cpath}: {e}")
+contract_guard_predictor = None
+try:
+    contract_guard_predictor = ContractGuardPredictor.load_latest()
+    print(f"[*] Loaded In-House Contract Guard ML Pipeline ({contract_guard_predictor.model_version})")
+except ModelNotReadyError as e:
+    print(f"[!] Warning: Contract Guard ML models not loaded: {e}")
+
+contract_guard_model = contract_guard_predictor
+contract_guard_artifact = None
 
 roommate_model = None
 roommate_model_path = os.path.join(ML_DIR, "roommate_matcher.pkl")
@@ -202,17 +197,6 @@ if os.path.exists(roommate_model_path):
         print(f"[*] Loaded Roommate MLP Neural Matcher from {roommate_model_path}")
     except Exception as e:
         print(f"[!] Warning: Failed loading roommate model: {e}")
-
-chat_pipeline = None
-chat_model_path = os.path.join(ML_DIR, "chat_nlp_model.pkl")
-if os.path.exists(chat_model_path):
-    try:
-        loaded = joblib.load(chat_model_path)
-        chat_pipeline = loaded["model"] if isinstance(loaded, dict) and "model" in loaded else loaded
-        print(f"[*] Loaded Chat NLP Model from {chat_model_path}")
-    except Exception as e:
-        print(f"[!] Warning: Failed loading chat model: {e}")
-
 
 # ========================================================
 # Health & Status (Public)
@@ -227,8 +211,7 @@ async def health():
         "models": {
             "module_1_rent_predictor": rent_model is not None,
             "module_2_contract_guard": contract_guard_model is not None,
-            "module_4_roommate_matcher": roommate_model is not None,
-            "custom_nlp_chatbot": chat_pipeline is not None
+            "module_4_roommate_matcher": roommate_model is not None
         },
         "firebase_auth_enabled": FIREBASE_AUTH_ENABLED,
         "source_of_truth": "Firestore"
@@ -903,14 +886,23 @@ async def analyze_contract(
     user: Dict[str, Any] = Depends(verify_firebase_token)
 ):
     """
-    Module 3: Full Contract Guard AI Document Analysis.
-    Supports JSON with Base64/plain text or Multipart form file uploads.
-    Enforces a strict 10MB file size limit to prevent Denial of Service.
+    Module 3: In-House Contract Guard ML Analysis.
+    Supports Multipart form file uploads and JSON (Base64 / plain text).
+    Honest extraction: returns HTTP 422 on unreadable/empty files (never substitutes sample text).
+    Returns HTTP 503 if ML artifacts are missing or fail to load.
+    No contract text is logged and no uploads are stored on disk.
     """
-    file_name = "Sublease_Agreement.pdf"
-    contract_text = ""
+    if contract_guard_predictor is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Contract Guard ML model is not loaded or missing. Train/deploy model_v*.joblib first."
+        )
 
-    # 1. Parse Input Stream with File Size Validation
+    file_name = "uploaded_contract"
+    contract_text = ""
+    ocr_quality = 1.0
+
+    # 1. Parse Input Stream with File Size Validation & Honest Extraction
     content_type = request.headers.get("content-type", "")
     if "multipart/form-data" in content_type:
         try:
@@ -924,207 +916,119 @@ async def analyze_contract(
                         status_code=413,
                         detail=f"Uploaded file exceeds maximum allowed limit of {MAX_UPLOAD_SIZE_MB} MB"
                     )
-                contract_text = extract_text_from_pdf_stream(content_bytes)
-            if not contract_text and "contract_text" in form:
-                contract_text = str(form["contract_text"])
+                try:
+                    contract_text, ocr_quality, _ = extract_text_from_bytes(content_bytes, file_name)
+                except ExtractionError as ex:
+                    raise HTTPException(status_code=422, detail=str(ex))
+            elif "contract_text" in form:
+                contract_text = str(form["contract_text"]).strip()
         except HTTPException:
             raise
         except Exception as e:
-            print(f"[!] Form parse error: {e}")
+            raise HTTPException(status_code=422, detail=f"Could not process multipart upload: {e}")
     else:
         try:
             body = await request.json()
-            file_name = body.get("file_name", file_name)
-            raw_text = body.get("contract_text", "")
-            base64_data = body.get("file_base64", "")
-
-            if base64_data:
-                if len(base64_data) > (MAX_UPLOAD_SIZE_BYTES * 4 // 3):
-                    raise HTTPException(
-                        status_code=413,
-                        detail=f"Base64 payload exceeds maximum allowed limit of {MAX_UPLOAD_SIZE_MB} MB"
-                    )
-                try:
-                    pdf_bytes = base64.b64decode(base64_data)
-                    if len(pdf_bytes) > MAX_UPLOAD_SIZE_BYTES:
-                        raise HTTPException(
-                            status_code=413,
-                            detail=f"Decoded file exceeds maximum allowed limit of {MAX_UPLOAD_SIZE_MB} MB"
-                        )
-                    contract_text = extract_text_from_pdf_stream(pdf_bytes)
-                except HTTPException:
-                    raise
-                except Exception as ex:
-                    print(f"[!] Base64 decode error: {ex}")
-
-            if not contract_text and raw_text:
-                if len(raw_text.encode("utf-8")) > MAX_UPLOAD_SIZE_BYTES:
-                    raise HTTPException(
-                        status_code=413,
-                        detail=f"Uploaded contract payload exceeds maximum allowed limit of {MAX_UPLOAD_SIZE_MB} MB"
-                    )
-                contract_text = raw_text
-        except HTTPException:
-            raise
         except Exception:
-            pass
+            raise HTTPException(status_code=422, detail="Invalid JSON request body.")
 
-    # Fallback to realistic standard agreement text if client sent empty document
-    if not contract_text.strip():
-        contract_text = """
-        RESIDENTIAL STUDENT SUBLEASE AGREEMENT
-        This Agreement is made on 1st July 2026 between Lessor and Student Tenant.
-        1. Monthly rent shall be Rs. 16,000 payable on or before 5th of each month.
-        2. Security deposit of Rs. 32,000 (2 months rent) is refundable within 30 days of vacating.
-        3. Lease duration shall be 11 months with 30 days mutual written notice period.
-        4. Normal wear and tear is excluded from deposit deductions.
-        5. Lessor is responsible for structural and plumbing mainline repairs.
-        """
+        file_name = body.get("file_name") or file_name
+        raw_text = (body.get("contract_text") or "").strip()
+        base64_data = (body.get("file_base64") or "").strip()
 
-    # 2. Extract Financials and Terms
-    monthly_rent = extract_inr_rent(contract_text)
-    security_deposit = extract_inr_deposit(contract_text, monthly_rent)
-    notice_period_days = extract_contract_notice_period(contract_text)
-    lease_term = extract_contract_lease_term(contract_text)
-    sublease_allowed = not bool(re.search(r"subletting\s+is\s+strictly\s+prohibited", contract_text, re.IGNORECASE))
+        if base64_data:
+            if len(base64_data) > (MAX_UPLOAD_SIZE_BYTES * 4 // 3):
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"Base64 payload exceeds maximum allowed limit of {MAX_UPLOAD_SIZE_MB} MB"
+                )
+            try:
+                file_bytes = base64.b64decode(base64_data, validate=True)
+            except Exception as ex:
+                raise HTTPException(status_code=422, detail=f"Invalid base64 file encoding: {ex}")
+            if len(file_bytes) > MAX_UPLOAD_SIZE_BYTES:
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"Decoded file exceeds maximum allowed limit of {MAX_UPLOAD_SIZE_MB} MB"
+                )
+            try:
+                contract_text, ocr_quality, _ = extract_text_from_bytes(file_bytes, file_name)
+            except ExtractionError as ex:
+                raise HTTPException(status_code=422, detail=str(ex))
+        elif raw_text:
+            if len(raw_text.encode("utf-8")) > MAX_UPLOAD_SIZE_BYTES:
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"Uploaded contract payload exceeds maximum allowed limit of {MAX_UPLOAD_SIZE_MB} MB"
+                )
+            contract_text = raw_text
 
-    if monthly_rent == 0.0:
-        monthly_rent = 18000.0
-    if security_deposit == 0.0:
-        security_deposit = monthly_rent * 2.0
+    if not contract_text or len(contract_text.strip()) < 15:
+        raise HTTPException(
+            status_code=422,
+            detail="No readable contract text could be extracted from the uploaded document."
+        )
 
-    # 3. Sentence Splitting & Clause Classification
-    sentences = [s.strip() for s in re.split(r'(?<=[.!?\n])\s+', contract_text) if len(s.strip()) > 15]
-
-    flagged_clauses = []
-    detected_categories = set()
-    category_weights_sum = 0.0
-    has_critical = False
-
-    # A. Rule-Based Matching for High-Precision Category Identification
-    for sentence in sentences:
-        for cat_key, cat_data in CONTRACT_CATEGORIES.items():
-            if cat_key in detected_categories:
-                continue
-            for pat in cat_data["patterns"]:
-                if re.search(pat, sentence, re.IGNORECASE):
-                    detected_categories.add(cat_key)
-                    if cat_data["severity"] == "CRITICAL":
-                        has_critical = True
-                    category_weights_sum += cat_data["weight"]
-
-                    flagged_clauses.append({
-                        "title": cat_data["title"],
-                        "clause_text": sentence,
-                        "severity": cat_data["severity"],
-                        "explanation": cat_data["explanation"],
-                        "recommendation": cat_data["advice"]
-                    })
-                    break
-
-    # B. ML Model Chunk Inference (if trained model available)
-    ml_scam_prob = 0.12
-    if contract_guard_model is not None:
-        try:
-            chunks = [c for c in sentences if len(c) > 25]
-            if chunks:
-                probs = contract_guard_model.predict_proba(chunks)[:, 1]
-                ml_scam_prob = float(np.max(probs))
-            else:
-                ml_scam_prob = float(contract_guard_model.predict_proba([contract_text[:500]])[0][1])
-        except Exception as e:
-            print(f"[!] Contract ML inference warning: {e}")
-
-    # 4. Synthesize Final Scam Risk Percentage & Verdict
-    if has_critical or len(flagged_clauses) >= 3:
-        raw_score = (ml_scam_prob * 0.40) + (min(category_weights_sum, 0.90) * 0.60)
-        scam_probability_percent = int(min(max(round(raw_score * 100.0), 74), 98))
-        verdict = "HIGH RISK SCAM"
-    elif len(flagged_clauses) >= 1:
-        raw_score = (ml_scam_prob * 0.45) + (category_weights_sum * 0.55)
-        scam_probability_percent = int(min(max(round(raw_score * 100.0), 38), 68))
-        verdict = "SUSPICIOUS / PREDATORY CLAUSES"
-    else:
-        scam_probability_percent = int(min(max(round(ml_scam_prob * 100.0), 8), 24))
-        verdict = "SAFE / STANDARD LEASE"
-
-    if not flagged_clauses:
-        flagged_clauses.append({
-            "title": "Model Tenancy Compliance",
-            "clause_text": f"Standard agreement with {notice_period_days}-day notice period and refundable security deposit.",
-            "severity": "LOW",
-            "explanation": "No predatory penalties, hidden lockouts, or unilateral rent escalation clauses detected.",
-            "recommendation": "Perform physical move-in inventory checklist and obtain signed receipts for all payments."
-        })
-
-    if verdict == "HIGH RISK SCAM":
-        overview = f"CRITICAL FRAUD ALERT ({scam_probability_percent}% Scam Risk): Contains {len(flagged_clauses)} severe predatory clauses including upfront payment traps or statutory rights waivers. DO NOT SIGN OR WIRE FUNDS."
-    elif verdict == "SUSPICIOUS / PREDATORY CLAUSES":
-        overview = f"WARNING ({scam_probability_percent}% Risk): Document contains {len(flagged_clauses)} aggressive or one-sided clauses. Renegotiate highlighted terms before signing."
-    else:
-        overview = f"VERIFIED SAFE ({scam_probability_percent}% Risk): Standard student sublease agreement compliant with Indian tenancy best practices."
+    # 2. Run In-House ML Inference Pipeline
+    result_data = predict_contract(
+        predictor=contract_guard_predictor,
+        text=contract_text,
+        file_name=file_name,
+        ocr_quality=ocr_quality,
+    )
 
     return {
         "status": "success",
-        "message": "Contract Guard AI analysis complete",
-        "data": {
-            "id": f"cg_{uuid.uuid4().hex[:8]}",
-            "file_name": file_name,
-            "lease_term": lease_term,
-            "monthly_rent": monthly_rent,
-            "security_deposit": security_deposit,
-            "extra_fees": {
-                "Society Maintenance": 1500.0 if "maintenance" in contract_text.lower() else 0.0
-            },
-            "utility_responsibilities": [
-                "Electricity (Metered)",
-                "Water & Maintenance",
-                "High-Speed Wi-Fi"
-            ],
-            "notice_period_days": notice_period_days,
-            "sublease_allowed": sublease_allowed,
-            "flagged_clauses": flagged_clauses,
-            "overall_risk_score": scam_probability_percent,
-            "verdict": verdict,
-            "summary_overview": overview,
-            "is_analysis_verified": True
-        }
+        "message": "Contract Guard in-house ML analysis complete",
+        "data": result_data,
     }
 
 
-# ========================================================
-# Chat NLP Assistant
-# ========================================================
-@app.post("/chat")
-@app.post("/api/chat")
-@app.post("/ai/chat.php")
-@limiter.limit("60/minute")
-async def chat_endpoint(
+@app.post("/contract_feedback")
+@app.post("/api/contract_feedback")
+@limiter.limit("30/minute")
+async def submit_contract_feedback(
     request: Request,
     user: Dict[str, Any] = Depends(verify_firebase_token)
 ):
+    """
+    Stores opt-in anonymized clause feedback in a human review queue.
+    Never auto-trains on user feedback.
+    """
     try:
-        data = await request.json()
-        msg = str(data.get("message", "")).strip().lower()
+        body = await request.json()
     except Exception:
-        msg = ""
+        raise HTTPException(status_code=400, detail="Invalid JSON payload.")
 
-    if "rent" in msg or "price" in msg or "cost" in msg:
-        reply = "Average verified student sublet rent near campus is around ₹12,000 to ₹16,000/month. You can use the Fair Rent tool to inspect exact unit values!"
-    elif "roommate" in msg:
-        reply = "Our AI neural matcher computes living compatibility across 8 dimensions. Take the 10-question Onboarding Quiz to discover your top matches!"
-    elif "hi" in msg or "hello" in msg:
-        reply = "Hello! I am SyncMate AI, your dedicated housing and roommate assistant. How can I assist you with your campus search today?"
-    else:
-        reply = "SyncMate is here to help you find verified sublets, analyze fair rental rates in INR (₹), and match compatible roommates!"
+    if not body.get("consent_given", False):
+        raise HTTPException(
+            status_code=400,
+            detail="Explicit opt-in consent is required before submitting clause feedback."
+        )
+
+    clause_text = str(body.get("clause_text") or "").strip()
+    if len(clause_text) < 5:
+        raise HTTPException(status_code=422, detail="Clause text is too short.")
+
+    feedback_entry = {
+        "feedback_id": f"fb_{uuid.uuid4().hex[:10]}",
+        "submitted_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "user_uid_hash": str(abs(hash(user.get("uid", "anon"))) % 1000000),
+        "feedback_type": str(body.get("feedback_type") or "helpful"),
+        "predicted_category": body.get("predicted_category"),
+        "suggested_category": body.get("suggested_category"),
+        "clause_text": anonymize_text(clause_text),
+    }
+
+    queue_path = os.path.join(ROOT_DIR, "ml", "contract_guard", "data", "labeled", "feedback_queue.jsonl")
+    os.makedirs(os.path.dirname(queue_path), exist_ok=True)
+    with open(queue_path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(feedback_entry, ensure_ascii=False) + "\n")
 
     return {
         "status": "success",
-        "data": {
-            "reply": reply,
-            "intent": "general_help",
-            "confidence": 0.95
-        }
+        "message": "Feedback queued for human review. Thank you for helping improve Contract Guard!",
+        "data": {"feedback_id": feedback_entry["feedback_id"]},
     }
 
 

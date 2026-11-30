@@ -1,0 +1,802 @@
+{
+  "model_version": "v5",
+  "grouped_test": {
+    "split": "grouped_test",
+    "num_samples": 801,
+    "macro_f1": 0.7871,
+    "micro_f1": 0.8132,
+    "severity_macro_f1": 0.4956,
+    "severity_confusion_matrix": [
+      [
+        28,
+        0,
+        0,
+        56,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        10,
+        80,
+        0
+      ],
+      [
+        20,
+        0,
+        2,
+        396,
+        14
+      ],
+      [
+        3,
+        0,
+        0,
+        97,
+        95
+      ]
+    ],
+    "brier_score": 0.01886,
+    "calibration_bins": {
+      "mean_predicted": [
+        0.0164,
+        0.2788,
+        0.489,
+        0.7009,
+        0.9238
+      ],
+      "fraction_positives": [
+        0.0059,
+        0.2869,
+        0.6364,
+        0.9577,
+        0.8879
+      ]
+    },
+    "per_category": {
+      "NON_REFUNDABLE_DEPOSIT": {
+        "precision": 1.0,
+        "recall": 0.5455,
+        "f1": 0.7059,
+        "support": 22
+      },
+      "ARBITRARY_DEPOSIT_DEDUCTION": {
+        "precision": 1.0,
+        "recall": 0.963,
+        "f1": 0.9811,
+        "support": 27
+      },
+      "NO_REFUND_TIMELINE": {
+        "precision": 1.0,
+        "recall": 0.6296,
+        "f1": 0.7727,
+        "support": 27
+      },
+      "EXCESSIVE_DEPOSIT": {
+        "precision": 0.973,
+        "recall": 0.878,
+        "f1": 0.9231,
+        "support": 41
+      },
+      "LOCK_IN_PENALTY": {
+        "precision": 0.9167,
+        "recall": 0.8302,
+        "f1": 0.8713,
+        "support": 53
+      },
+      "ONE_SIDED_TERMINATION": {
+        "precision": 1.0,
+        "recall": 0.7294,
+        "f1": 0.8435,
+        "support": 85
+      },
+      "UNEQUAL_NOTICE_PERIOD": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 56
+      },
+      "UNILATERAL_RENT_HIKE": {
+        "precision": 1.0,
+        "recall": 0.25,
+        "f1": 0.4,
+        "support": 32
+      },
+      "AUTO_RENEWAL": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 33
+      },
+      "HIDDEN_OR_VAGUE_CHARGES": {
+        "precision": 0.44,
+        "recall": 0.5238,
+        "f1": 0.4783,
+        "support": 42
+      },
+      "LANDLORD_ENTRY_NO_NOTICE": {
+        "precision": 1.0,
+        "recall": 0.2857,
+        "f1": 0.4444,
+        "support": 14
+      },
+      "WAIVER_OF_TENANT_RIGHTS": {
+        "precision": 1.0,
+        "recall": 0.8214,
+        "f1": 0.902,
+        "support": 56
+      },
+      "TENANT_BEARS_MAJOR_REPAIRS": {
+        "precision": 0.8846,
+        "recall": 0.7931,
+        "f1": 0.8364,
+        "support": 58
+      },
+      "SUBLETTING_BAN_PENALTY": {
+        "precision": 1.0,
+        "recall": 0.9583,
+        "f1": 0.9787,
+        "support": 48
+      },
+      "EXCESSIVE_LATE_FEE": {
+        "precision": 1.0,
+        "recall": 0.7711,
+        "f1": 0.8707,
+        "support": 83
+      },
+      "UPFRONT_PAYMENT_PRESSURE": {
+        "precision": 0.7778,
+        "recall": 0.7656,
+        "f1": 0.7717,
+        "support": 64
+      },
+      "CASH_ONLY_NO_RECEIPT": {
+        "precision": 0.9,
+        "recall": 1.0,
+        "f1": 0.9474,
+        "support": 54
+      },
+      "SAFE_STANDARD": {
+        "precision": 0.6512,
+        "recall": 0.3333,
+        "f1": 0.4409,
+        "support": 84
+      }
+    },
+    "worst_20_mistakes": [
+      {
+        "id": "cg_05199",
+        "clause_text": "No extra hidden charges, c0rpus levies, or surprise maintenance fees apply.",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "HIDDEN_OR_VAGUE_CHARGES"
+        ],
+        "max_prob_error": 0.9951
+      },
+      {
+        "id": "cg_05178",
+        "clause_text": "Corpus levies, or surprise maintenance fees apply, no extra hidden charges.",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "HIDDEN_OR_VAGUE_CHARGES"
+        ],
+        "max_prob_error": 0.9944
+      },
+      {
+        "id": "cg_05181",
+        "clause_text": "No extra hidden charges corpus levies or surprise maintenance fees apply",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "HIDDEN_OR_VAGUE_CHARGES"
+        ],
+        "max_prob_error": 0.9942
+      },
+      {
+        "id": "cg_05175",
+        "clause_text": "No extra hidden charges, corpus levies, or surprise maintenance fees apply.",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "HIDDEN_OR_VAGUE_CHARGES"
+        ],
+        "max_prob_error": 0.9929
+      },
+      {
+        "id": "cg_05184",
+        "clause_text": "Corpus levies, or surprise maintenance fees apply, no extra hidden charges. (Term #10)",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "HIDDEN_OR_VAGUE_CHARGES"
+        ],
+        "max_prob_error": 0.9918
+      },
+      {
+        "id": "cg_05179",
+        "clause_text": "Note: No extra hidden charges, corpus levies, or surprise maintenance fees apply.",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "HIDDEN_OR_VAGUE_CHARGES"
+        ],
+        "max_prob_error": 0.9914
+      },
+      {
+        "id": "cg_05202",
+        "clause_text": "Corpus levies, or surprise maintenance fees apply, no extra hidden charges. (Term #28)",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "HIDDEN_OR_VAGUE_CHARGES"
+        ],
+        "max_prob_error": 0.9898
+      },
+      {
+        "id": "cg_05182",
+        "clause_text": "No extra hidden charges, corpus levies, or surprise maintenance fees apply. (Term #8)",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "HIDDEN_OR_VAGUE_CHARGES"
+        ],
+        "max_prob_error": 0.9895
+      },
+      {
+        "id": "cg_05183",
+        "clause_text": "No extra hidden charges, corpus levies, or surprise maintenance fees apply. (Term #9)",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "HIDDEN_OR_VAGUE_CHARGES"
+        ],
+        "max_prob_error": 0.9895
+      },
+      {
+        "id": "cg_05176",
+        "clause_text": "No extra hidden charges, corpus levies, or surprise maintenance fees apply. (Term #2)",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "HIDDEN_OR_VAGUE_CHARGES"
+        ],
+        "max_prob_error": 0.9894
+      },
+      {
+        "id": "cg_05177",
+        "clause_text": "No extra hidden charges, corpus levies, or surprise maintenance fees apply. (Term #3)",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "HIDDEN_OR_VAGUE_CHARGES"
+        ],
+        "max_prob_error": 0.9894
+      },
+      {
+        "id": "cg_05185",
+        "clause_text": "Clause: No extra hidden charges, corpus levies, or surprise maintenance fees apply.",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "HIDDEN_OR_VAGUE_CHARGES"
+        ],
+        "max_prob_error": 0.9892
+      },
+      {
+        "id": "cg_05180",
+        "clause_text": "No extra hidden charges, corpus levies, or surprise maintenance fees apply. This condition is binding on all occupants.",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "HIDDEN_OR_VAGUE_CHARGES"
+        ],
+        "max_prob_error": 0.9891
+      },
+      {
+        "id": "cg_05193",
+        "clause_text": "No extra hidden charges corpus levies or surprise maintenance fees apply (Term #19)",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "HIDDEN_OR_VAGUE_CHARGES"
+        ],
+        "max_prob_error": 0.9877
+      },
+      {
+        "id": "cg_05194",
+        "clause_text": "No extra hidden charges, corpus levies, or surprise maintenance fees apply. (Term #20)",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "HIDDEN_OR_VAGUE_CHARGES"
+        ],
+        "max_prob_error": 0.9865
+      },
+      {
+        "id": "cg_05200",
+        "clause_text": "No extra hidden charges, corpus levies, or surprise maintenance fees apply. (Term #26)",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "HIDDEN_OR_VAGUE_CHARGES"
+        ],
+        "max_prob_error": 0.9865
+      },
+      {
+        "id": "cg_05188",
+        "clause_text": "No extra hidden charges, corpus levies, or surprise maintenance fees apply. (Term #14)",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "HIDDEN_OR_VAGUE_CHARGES"
+        ],
+        "max_prob_error": 0.9864
+      },
+      {
+        "id": "cg_05196",
+        "clause_text": "No extra hidden charges, corpus levies, or surprise maintenance fees apply. (Term #22)",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "HIDDEN_OR_VAGUE_CHARGES"
+        ],
+        "max_prob_error": 0.9864
+      },
+      {
+        "id": "cg_02582",
+        "clause_text": "Malik ke paas duplicate chabi rahegi aur bina puche checking ke liye aa sakte hain. (Term #2)",
+        "true_labels": [
+          "LANDLORD_ENTRY_NO_NOTICE"
+        ],
+        "pred_labels": [],
+        "max_prob_error": 0.9863
+      },
+      {
+        "id": "cg_02583",
+        "clause_text": "Malik ke paas duplicate chabi rahegi aur bina puche checking ke liye aa sakte hain. (Term #3)",
+        "true_labels": [
+          "LANDLORD_ENTRY_NO_NOTICE"
+        ],
+        "pred_labels": [],
+        "max_prob_error": 0.9863
+      }
+    ]
+  },
+  "hard_set": {
+    "split": "hard_set",
+    "num_samples": 120,
+    "macro_f1": 0.7791,
+    "micro_f1": 0.7712,
+    "severity_macro_f1": 0.7649,
+    "severity_confusion_matrix": [
+      [
+        17,
+        0,
+        0,
+        9,
+        2
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        5,
+        3,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        53,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        10,
+        19
+      ]
+    ],
+    "brier_score": 0.02017,
+    "calibration_bins": {
+      "mean_predicted": [
+        0.0148,
+        0.2896,
+        0.488,
+        0.687,
+        0.927
+      ],
+      "fraction_positives": [
+        0.0085,
+        0.3111,
+        0.7419,
+        0.9091,
+        0.8889
+      ]
+    },
+    "per_category": {
+      "NON_REFUNDABLE_DEPOSIT": {
+        "precision": 1.0,
+        "recall": 0.375,
+        "f1": 0.5455,
+        "support": 8
+      },
+      "ARBITRARY_DEPOSIT_DEDUCTION": {
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1": 0.8,
+        "support": 6
+      },
+      "NO_REFUND_TIMELINE": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 5
+      },
+      "EXCESSIVE_DEPOSIT": {
+        "precision": 1.0,
+        "recall": 0.8571,
+        "f1": 0.9231,
+        "support": 7
+      },
+      "LOCK_IN_PENALTY": {
+        "precision": 0.6667,
+        "recall": 0.6667,
+        "f1": 0.6667,
+        "support": 6
+      },
+      "ONE_SIDED_TERMINATION": {
+        "precision": 1.0,
+        "recall": 0.4286,
+        "f1": 0.6,
+        "support": 7
+      },
+      "UNEQUAL_NOTICE_PERIOD": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 6
+      },
+      "UNILATERAL_RENT_HIKE": {
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 6
+      },
+      "AUTO_RENEWAL": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 6
+      },
+      "HIDDEN_OR_VAGUE_CHARGES": {
+        "precision": 0.8333,
+        "recall": 0.8333,
+        "f1": 0.8333,
+        "support": 6
+      },
+      "LANDLORD_ENTRY_NO_NOTICE": {
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1": 0.8,
+        "support": 6
+      },
+      "WAIVER_OF_TENANT_RIGHTS": {
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 6
+      },
+      "TENANT_BEARS_MAJOR_REPAIRS": {
+        "precision": 0.7143,
+        "recall": 0.8333,
+        "f1": 0.7692,
+        "support": 6
+      },
+      "SUBLETTING_BAN_PENALTY": {
+        "precision": 0.7143,
+        "recall": 1.0,
+        "f1": 0.8333,
+        "support": 5
+      },
+      "EXCESSIVE_LATE_FEE": {
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 6
+      },
+      "UPFRONT_PAYMENT_PRESSURE": {
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.8571,
+        "support": 6
+      },
+      "CASH_ONLY_NO_RECEIPT": {
+        "precision": 0.625,
+        "recall": 0.8333,
+        "f1": 0.7143,
+        "support": 6
+      },
+      "SAFE_STANDARD": {
+        "precision": 0.9375,
+        "recall": 0.5357,
+        "f1": 0.6818,
+        "support": 28
+      }
+    },
+    "worst_20_mistakes": [
+      {
+        "id": "hs_0022",
+        "clause_text": "Early departure inside the 12-month lock-in triggers a fine of three months rent plus deposit loss.",
+        "true_labels": [
+          "LOCK_IN_PENALTY",
+          "NON_REFUNDABLE_DEPOSIT"
+        ],
+        "pred_labels": [
+          "LOCK_IN_PENALTY"
+        ],
+        "max_prob_error": 0.9956
+      },
+      {
+        "id": "hs_0117",
+        "clause_text": "No lock-in period restricts the tenant after the first month.",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "LOCK_IN_PENALTY"
+        ],
+        "max_prob_error": 0.9949
+      },
+      {
+        "id": "hs_0111",
+        "clause_text": "Dep0sit 0f Rs. 90,000 is non-refunda8le and 4O% is deducted f0r painting without bills.",
+        "true_labels": [
+          "NON_REFUNDABLE_DEPOSIT",
+          "ARBITRARY_DEPOSIT_DEDUCTION",
+          "EXCESSIVE_DEPOSIT"
+        ],
+        "pred_labels": [
+          "ARBITRARY_DEPOSIT_DEDUCTION"
+        ],
+        "max_prob_error": 0.983
+      },
+      {
+        "id": "hs_0037",
+        "clause_text": "Rent jumps 30% automatically after month three without needing your signature.",
+        "true_labels": [
+          "UNILATERAL_RENT_HIKE"
+        ],
+        "pred_labels": [],
+        "max_prob_error": 0.9799
+      },
+      {
+        "id": "hs_0119",
+        "clause_text": "Physical inspection was completed on 1st July 2026 before any token advance was paid.",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "UPFRONT_PAYMENT_PRESSURE"
+        ],
+        "max_prob_error": 0.9689
+      },
+      {
+        "id": "hs_0120",
+        "clause_text": "Maintenance charges are fixed at Rs. 1,200/month with no hidden or vague surcharges.",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "HIDDEN_OR_VAGUE_CHARGES",
+          "SAFE_STANDARD"
+        ],
+        "max_prob_error": 0.9573
+      },
+      {
+        "id": "hs_0094",
+        "clause_text": "No cash-only demand applies; rent may be paid via UPI or bank transfer with signed receipts.",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "CASH_ONLY_NO_RECEIPT"
+        ],
+        "max_prob_error": 0.9425
+      },
+      {
+        "id": "hs_0004",
+        "clause_text": "The Rs. 35,000 security sum converts into an irreversible move-in retention fee.",
+        "true_labels": [
+          "NON_REFUNDABLE_DEPOSIT"
+        ],
+        "pred_labels": [],
+        "max_prob_error": 0.9314
+      },
+      {
+        "id": "hs_0104",
+        "clause_text": "Owner agrees to issue signed monthly rent receipts and share PAN for student HRA claims.",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "CASH_ONLY_NO_RECEIPT"
+        ],
+        "max_prob_error": 0.9241
+      },
+      {
+        "id": "hs_0072",
+        "clause_text": "A 48-hour payment delay results in a Rs. 2,000 daily penalty and immediate power cut.",
+        "true_labels": [
+          "EXCESSIVE_LATE_FEE",
+          "ONE_SIDED_TERMINATION"
+        ],
+        "pred_labels": [
+          "EXCESSIVE_LATE_FEE"
+        ],
+        "max_prob_error": 0.9155
+      },
+      {
+        "id": "hs_0095",
+        "clause_text": "No upfront token money is requested prior to physical property inspection and ID verification.",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "UPFRONT_PAYMENT_PRESSURE"
+        ],
+        "max_prob_error": 0.9108
+      },
+      {
+        "id": "hs_0055",
+        "clause_text": "Occupant waives advance 24-hour notice for landlord room checks.",
+        "true_labels": [
+          "LANDLORD_ENTRY_NO_NOTICE"
+        ],
+        "pred_labels": [],
+        "max_prob_error": 0.9096
+      },
+      {
+        "id": "hs_0007",
+        "clause_text": "The house manager holds final say to subtract money from your security without sharing receipts.",
+        "true_labels": [
+          "ARBITRARY_DEPOSIT_DEDUCTION"
+        ],
+        "pred_labels": [],
+        "max_prob_error": 0.9088
+      },
+      {
+        "id": "hs_0115",
+        "clause_text": "Landlord will not demand cash without receipt and will never hike rent mid-lease.",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "CASH_ONLY_NO_RECEIPT"
+        ],
+        "max_prob_error": 0.8567
+      },
+      {
+        "id": "hs_0039",
+        "clause_text": "There is zero ceiling on mid-term rental increases declared by the lessor.",
+        "true_labels": [
+          "UNILATERAL_RENT_HIKE"
+        ],
+        "pred_labels": [],
+        "max_prob_error": 0.8432
+      },
+      {
+        "id": "hs_0114",
+        "clause_text": "Subletting ban does not apply when transferring to a verified university classmate.",
+        "true_labels": [
+          "SAFE_STANDARD"
+        ],
+        "pred_labels": [
+          "SUBLETTING_BAN_PENALTY"
+        ],
+        "max_prob_error": 0.8392
+      },
+      {
+        "id": "hs_0112",
+        "clause_text": "Tenant n0tice 6O days vs 1and1ord 7 days; sundry charges bi11ed month1y.",
+        "true_labels": [
+          "UNEQUAL_NOTICE_PERIOD",
+          "HIDDEN_OR_VAGUE_CHARGES"
+        ],
+        "pred_labels": [
+          "UNEQUAL_NOTICE_PERIOD"
+        ],
+        "max_prob_error": 0.8378
+      },
+      {
+        "id": "hs_0108",
+        "clause_text": "Rent escalates 25% mid-term and lease auto-renews unless cancelled 60 days early.",
+        "true_labels": [
+          "UNILATERAL_RENT_HIKE",
+          "AUTO_RENEWAL"
+        ],
+        "pred_labels": [
+          "AUTO_RENEWAL"
+        ],
+        "max_prob_error": 0.8162
+      },
+      {
+        "id": "hs_0082",
+        "clause_text": "UPI, NEFT, and cheques are rejected; no payment slip or owner PAN will be provided.",
+        "true_labels": [
+          "CASH_ONLY_NO_RECEIPT"
+        ],
+        "pred_labels": [],
+        "max_prob_error": 0.8077
+      },
+      {
+        "id": "hs_0023",
+        "clause_text": "Agar semester beech mein chhoda to poore saal ka kiraya bharna padega.",
+        "true_labels": [
+          "LOCK_IN_PENALTY"
+        ],
+        "pred_labels": [],
+        "max_prob_error": 0.803
+      }
+    ]
+  },
+  "learning_curve": [
+    {
+      "fraction": 0.25,
+      "train_samples": 1027,
+      "test_macro_f1": 0.7408
+    },
+    {
+      "fraction": 0.5,
+      "train_samples": 2054,
+      "test_macro_f1": 0.7472
+    },
+    {
+      "fraction": 0.75,
+      "train_samples": 3081,
+      "test_macro_f1": 0.7769
+    },
+    {
+      "fraction": 1.0,
+      "train_samples": 4109,
+      "test_macro_f1": 0.8148
+    }
+  ],
+  "hard_set_gap": 0.008,
+  "overfitting_warning": false
+}

@@ -21,14 +21,22 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -58,6 +66,11 @@ fun ContractSummaryScreen(
 ) {
     val uiState by contractViewModel.uiState.collectAsStateWithLifecycle()
     val summary = uiState.summary
+    var pendingFeedback by remember { mutableStateOf<Triple<String, String, String?>?>(null) } // (clauseText, feedbackType, category)
+    var consentChecked by remember { mutableStateOf(false) }
+    var showMissedClauseDialog by remember { mutableStateOf(false) }
+    var missedClauseText by remember { mutableStateOf("") }
+    var missedClauseConsent by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -93,8 +106,10 @@ fun ContractSummaryScreen(
             } else {
                 Spacer(modifier = Modifier.height(16.dp))
 
-                val riskScore = summary.overallRiskScore
+                val isNotALease = summary.documentType == "NOT_A_LEASE"
+                val riskScore = summary.overallRiskScore ?: 0
                 val badgeColor = when {
+                    isNotALease -> IndigoPrimary
                     riskScore >= 70 -> RoseError
                     riskScore >= 35 -> AmberWarning
                     else -> EmeraldSuccess
@@ -115,37 +130,89 @@ fun ContractSummaryScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Key Agreement Terms",
+                                text = if (isNotALease) "Document Check" else "Key Agreement Terms",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = IndigoPrimary
                             )
                             StatBadge(
-                                text = "$riskScore% RISK",
+                                text = if (isNotALease) "NOT A LEASE" else "${summary.overallRiskScore ?: 0}% RISK",
                                 backgroundColor = badgeColor
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(text = "Lease Duration:", color = TextSecondary)
-                            Text(text = summary.leaseTerm, color = TextPrimary, fontWeight = FontWeight.Bold)
+                        if (!summary.modelVersion.isNullOrBlank() || !summary.analysisMode.isNullOrBlank()) {
+                            Text(
+                                text = "Engine: ${summary.analysisMode ?: "IN_HOUSE_ML"} (${summary.modelVersion ?: "v1"})",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSecondary,
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
                         }
 
-                        Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(text = "Monthly Rent:", color = TextSecondary)
-                            Text(text = CurrencyFormatter.formatInr(summary.monthlyRent), color = EmeraldSuccess, fontWeight = FontWeight.Bold)
+                        if (!summary.lowConfidenceNote.isNullOrBlank()) {
+                            Text(
+                                text = summary.lowConfidenceNote,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = AmberWarning,
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
                         }
 
-                        Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(text = "Security Deposit:", color = TextSecondary)
-                            Text(text = CurrencyFormatter.formatInr(summary.securityDeposit), color = TextPrimary, fontWeight = FontWeight.Bold)
+                        if (!isNotALease) {
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(text = "Lease Duration:", color = TextSecondary)
+                                Text(
+                                    text = summary.leaseTerm ?: "Not mentioned",
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(text = "Monthly Rent:", color = TextSecondary)
+                                Text(
+                                    text = summary.monthlyRent?.let { CurrencyFormatter.formatInr(it) } ?: "Not mentioned",
+                                    color = if (summary.monthlyRent != null) EmeraldSuccess else TextSecondary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(text = "Security Deposit:", color = TextSecondary)
+                                Text(
+                                    text = summary.securityDeposit?.let { CurrencyFormatter.formatInr(it) } ?: "Not mentioned",
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(text = "Notice Period:", color = TextSecondary)
+                                Text(
+                                    text = summary.noticePeriodDays?.let { "$it Days" } ?: "Not mentioned",
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        } else {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = summary.summaryOverview,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextPrimary
+                            )
                         }
 
-                        Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(text = "Notice Period:", color = TextSecondary)
-                            Text(text = "${summary.noticePeriodDays} Days", color = TextPrimary, fontWeight = FontWeight.Bold)
+                        if (!summary.disclaimer.isNullOrBlank()) {
+                            Text(
+                                text = summary.disclaimer,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSecondary,
+                                modifier = Modifier.padding(top = 12.dp)
+                            )
                         }
                     }
                 }
@@ -277,13 +344,140 @@ fun ContractSummaryScreen(
                                     }
                                 }
                             }
+
+                            if (clause.needsReview) {
+                                Text(
+                                    text = "Needs human review (uncertain model confidence)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = AmberWarning,
+                                    modifier = Modifier.padding(top = 8.dp)
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                TextButton(
+                                    onClick = {
+                                        consentChecked = false
+                                        pendingFeedback = Triple(clause.clauseText, "helpful", clause.category)
+                                    }
+                                ) {
+                                    Text("Helpful", color = EmeraldSuccess)
+                                }
+                                TextButton(
+                                    onClick = {
+                                        consentChecked = false
+                                        pendingFeedback = Triple(clause.clauseText, "not_correct", clause.category)
+                                    }
+                                ) {
+                                    Text("Not correct", color = AmberWarning)
+                                }
+                            }
                         }
                     }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                OutlinedButton(
+                    onClick = {
+                        missedClauseText = ""
+                        missedClauseConsent = false
+                        showMissedClauseDialog = true
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Report a risky clause we missed", color = IndigoPrimary)
+                }
+
+                uiState.feedbackMessage?.let { msg ->
+                    Text(
+                        text = msg,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = EmeraldSuccess,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
                 }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
         }
+    }
+
+    pendingFeedback?.let { (clauseText, fbType, category) ->
+        AlertDialog(
+            onDismissRequest = { pendingFeedback = null },
+            title = { Text("Submit Clause Feedback") },
+            text = {
+                Column {
+                    Text(
+                        "With your consent, only the anonymized clause text and your feedback will be queued for human review to improve Contract Guard."
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = consentChecked, onCheckedChange = { consentChecked = it })
+                        Text("I consent to share this anonymized clause for review.")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = consentChecked,
+                    onClick = {
+                        contractViewModel.submitClauseFeedback(
+                            clauseText = clauseText,
+                            feedbackType = fbType,
+                            predictedCategory = category,
+                            consentGiven = true
+                        )
+                        pendingFeedback = null
+                    }
+                ) { Text("Submit") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingFeedback = null }) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (showMissedClauseDialog) {
+        AlertDialog(
+            onDismissRequest = { showMissedClauseDialog = false },
+            title = { Text("Report a Missed Risky Clause") },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = missedClauseText,
+                        onValueChange = { missedClauseText = it },
+                        label = { Text("Paste the clause text (remove personal info)") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = missedClauseConsent, onCheckedChange = { missedClauseConsent = it })
+                        Text("I consent to queue this anonymized clause for review.")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = missedClauseConsent && missedClauseText.trim().length >= 5,
+                    onClick = {
+                        contractViewModel.submitClauseFeedback(
+                            clauseText = missedClauseText.trim(),
+                            feedbackType = "missed_risky_clause",
+                            consentGiven = true
+                        )
+                        showMissedClauseDialog = false
+                    }
+                ) { Text("Send") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showMissedClauseDialog = false }) { Text("Cancel") }
+            }
+        )
     }
 }
 

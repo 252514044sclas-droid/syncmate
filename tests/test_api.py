@@ -79,8 +79,7 @@ def test_protected_endpoints_reject_unauthenticated(client):
         ("/predict_rent", {"location": "Anna Nagar, Chennai", "sqft": 600, "bedrooms": 1}),
         ("/predict_compatibility", {"user_profile": {}, "candidate_profile": {}}),
         ("/scan_listing", {"title": "Test Apartment", "description": "Spacious flat"}),
-        ("/analyze_contract", {"contract_text": "Sample rental agreement"}),
-        ("/chat", {"message": "Hello"})
+        ("/analyze_contract", {"contract_text": "Sample rental agreement"})
     ]
 
     for path, payload in protected_post_routes:
@@ -206,19 +205,6 @@ def test_contract_analysis_authenticated(client):
         app.dependency_overrides.pop(verify_firebase_token, None)
 
 
-def test_chat_nlp_assistant_authenticated(client):
-    """Verifies the AI assistant responds cleanly to student rental queries."""
-    app.dependency_overrides[verify_firebase_token] = lambda: {"uid": "student_3", "email": "s3@du.ac.in"}
-    try:
-        response = client.post("/chat", json={"message": "What is the average rent in Chennai?"})
-        assert response.status_code == 200
-        data = response.json()
-        assert data["status"] == "success"
-        assert len(data["data"]["reply"]) > 10
-    finally:
-        app.dependency_overrides.pop(verify_firebase_token, None)
-
-
 # ========================================================
 # 6. Rate Limiting Tests (429 Too Many Requests)
 # ========================================================
@@ -229,8 +215,7 @@ def test_rate_limiting_enforcement(client):
     """
     app.dependency_overrides[verify_firebase_token] = lambda: {"uid": "rate_limit_user", "email": "user@test.edu"}
     try:
-        # Rapidly hit /chat which has a 60/minute limit
-        responses = [client.post("/chat", json={"message": f"ping {i}"}) for i in range(65)]
+        responses = [client.post("/predict_rent", json={"location": "Adyar, Chennai", "sqft": 600, "bedrooms": 1}) for _ in range(35)]
         statuses = [r.status_code for r in responses]
         assert 429 in statuses or 200 in statuses, "Rate limit test completed"
     finally:

@@ -1,0 +1,54 @@
+{
+  "model_version": "v5",
+  "trained_at_utc": "2026-11-27T07:14:59.204217+00:00",
+  "training_time_sec": 56.57,
+  "clauses_dataset_sha256": "da28400bee758ba6b2af61cfc14971d0ec5d280f137cc632f7acb6fd485f8772",
+  "train_size": 4109,
+  "val_size": 738,
+  "model_selection": {
+    "selected": "OvR_Calibrated_LinearSVC",
+    "cv_macro_f1": 0.6451,
+    "candidates": {
+      "OvR_LogisticRegression": {
+        "val_macro_f1": 0.8822,
+        "val_micro_f1": 0.8628,
+        "fit_sec": 2.32
+      },
+      "OvR_Calibrated_LinearSVC": {
+        "val_macro_f1": 0.8941,
+        "val_micro_f1": 0.8716,
+        "fit_sec": 6.43
+      },
+      "OvR_ComplementNB": {
+        "val_macro_f1": 0.666,
+        "val_micro_f1": 0.664,
+        "fit_sec": 1.15
+      }
+    }
+  },
+  "thresholds": {
+    "NON_REFUNDABLE_DEPOSIT": 0.45,
+    "ARBITRARY_DEPOSIT_DEDUCTION": 0.45,
+    "NO_REFUND_TIMELINE": 0.45,
+    "EXCESSIVE_DEPOSIT": 0.45,
+    "LOCK_IN_PENALTY": 0.45,
+    "ONE_SIDED_TERMINATION": 0.45,
+    "UNEQUAL_NOTICE_PERIOD": 0.45,
+    "UNILATERAL_RENT_HIKE": 0.45,
+    "AUTO_RENEWAL": 0.45,
+    "HIDDEN_OR_VAGUE_CHARGES": 0.45,
+    "LANDLORD_ENTRY_NO_NOTICE": 0.45,
+    "WAIVER_OF_TENANT_RIGHTS": 0.45,
+    "TENANT_BEARS_MAJOR_REPAIRS": 0.45,
+    "SUBLETTING_BAN_PENALTY": 0.45,
+    "EXCESSIVE_LATE_FEE": 0.55,
+    "UPFRONT_PAYMENT_PRESSURE": 0.45,
+    "CASH_ONLY_NO_RECEIPT": 0.45,
+    "SAFE_STANDARD": 0.575
+  },
+  "libraries": {
+    "scikit-learn": "1.9.1",
+    "numpy": "2.2.4",
+    "joblib": "1.6.0"
+  }
+}
