@@ -114,7 +114,7 @@ fun CreateAccountScreen(
             AppTextField(
                 value = email,
                 onValueChange = { email = it },
-                label = "Student Email (.edu)",
+                label = "Email (.edu / .ac.in / .com)",
                 placeholder = "",
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 leadingIcon = {

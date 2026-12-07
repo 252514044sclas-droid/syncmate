@@ -108,7 +108,7 @@ fun LoginScreen(
                 AppTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = "Student Email (.edu)",
+                    label = "Email (.edu / .ac.in / .com)",
                     placeholder = "",
                     leadingIcon = {
                         Icon(imageVector = Icons.Default.Email, contentDescription = null, tint = TextSecondary)

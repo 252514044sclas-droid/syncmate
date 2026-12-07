@@ -205,6 +205,57 @@ def predict_contract(
     lock_in_months = parse_duration_months(spans["LOCK_IN_PERIOD"][0]) if spans.get("LOCK_IN_PERIOD") else None
     late_fee = parse_indian_number(spans["LATE_FEE"][0]) if spans.get("LATE_FEE") else None
 
+    # Regex fallbacks when CRF misses explicit numeric fields (still stays None if absent)
+    if monthly_rent is None:
+        m = re.search(
+            r"(?:monthly\s+rent(?:al)?|rent\s+per\s+month|rent\s+(?:is|of|shall\s+be|fixed\s+at)|(?:^|\n)\s*rent\b)[^\d]{0,30}([0-9][0-9,]*(?:\.[0-9]{1,2})?)",
+            text,
+            re.IGNORECASE,
+        )
+        if m:
+            monthly_rent = parse_indian_number(m.group(1))
+    if security_deposit is None:
+        m = re.search(
+            r"(?:security\s+deposit|refundable\s+deposit|deposit\s+(?:is|of|shall\s+be|amount)|(?:^|\n)\s*deposit\b)[^\d]{0,30}([0-9][0-9,]*(?:\.[0-9]{1,2})?)",
+            text,
+            re.IGNORECASE,
+        )
+        if m:
+            security_deposit = parse_indian_number(m.group(1))
+    if lease_term is None:
+        m = re.search(
+            r"(?:lease\s+term|sublease\s+term|sublease\s+period|term\s+of\s+(?:this\s+)?(?:lease|sublease|agreement)|for\s+a\s+period\s+of)[^\d]{0,30}(\d+\s*(?:months?|years?))",
+            text,
+            re.IGNORECASE,
+        )
+        if m:
+            lm = parse_duration_months(m.group(1))
+            lease_term = f"{lm} Months" if lm is not None else m.group(1)
+    if lock_in_months is None:
+        m = re.search(
+            r"(?:lock[\s-]?in(?:\s+period)?(?:\s+of)?)[^\d]{0,30}(\d+\s*(?:months?|years?))",
+            text,
+            re.IGNORECASE,
+        )
+        if m:
+            lock_in_months = parse_duration_months(m.group(1))
+    if escalation_percent is None:
+        m = re.search(
+            r"(?:escalation|annual\s+increase|rent\s+increase)[^\d]{0,30}(\d+(?:\.\d+)?\s*%)",
+            text,
+            re.IGNORECASE,
+        )
+        if m:
+            escalation_percent = parse_percentage(m.group(1))
+    if late_fee is None:
+        m = re.search(
+            r"(?:late\s+fee|late\s+payment\s+charge|penalty\s+for\s+late\s+payment)[^\d]{0,30}([0-9][0-9,]*(?:\.[0-9]{1,2})?)",
+            text,
+            re.IGNORECASE,
+        )
+        if m:
+            late_fee = parse_indian_number(m.group(1))
+
     # 4. Document Risk Model (no hand-coded clamping bands)
     doc_feats = build_doc_features(
         text,
@@ -217,6 +268,9 @@ def predict_contract(
     raw_pred_score = float(predictor.doc_risk_regressor.predict(doc_feats)[0])
     overall_risk_score = int(round(max(0.0, min(100.0, raw_pred_score))))
     verdict = str(predictor.doc_risk_classifier.predict(doc_feats)[0])
+    has_high_severity = any(c.get("severity") in ("HIGH", "CRITICAL") for c in flagged_clauses)
+    if verdict == "SAFE" and (overall_risk_score >= 50 or has_high_severity):
+        verdict = "HIGH_RISK" if overall_risk_score >= 60 or has_high_severity else "MODERATE_RISK"
 
     # 5. Low confidence / OCR note
     notes = []

@@ -1,4 +1,4 @@
-"""
+wher """
 Variety Engine & Dataset Builder for SyncMate Contract Guard.
 Generates 4,500+ original labeled clauses across 18 categories, BIO-tagged NER sequences,
 lease vs non-lease documents, synthetic full documents, and strictly grouped train/val/test splits.

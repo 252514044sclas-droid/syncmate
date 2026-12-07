@@ -32,20 +32,20 @@ class UniversityDomainsTest {
     }
 
     @Test
-    fun `generic commercial email providers are strictly rejected`() {
-        assertFalse(UniversityDomains.isAllowedUniversityDomain("user@gmail.com"))
-        assertFalse(UniversityDomains.isAllowedUniversityDomain("user@yahoo.com"))
-        assertFalse(UniversityDomains.isAllowedUniversityDomain("user@outlook.com"))
-        assertFalse(UniversityDomains.isAllowedUniversityDomain("user@hotmail.com"))
-        assertFalse(UniversityDomains.isAllowedUniversityDomain("user@proton.me"))
+    fun `commercial dot-com email providers are allowed`() {
+        assertTrue(UniversityDomains.isAllowedUniversityDomain("user@gmail.com"))
+        assertTrue(UniversityDomains.isAllowedUniversityDomain("user@yahoo.com"))
+        assertTrue(UniversityDomains.isAllowedUniversityDomain("user@outlook.com"))
+        assertTrue(UniversityDomains.isAllowedUniversityDomain("user@hotmail.com"))
     }
 
     @Test
-    fun `spoofed lookalike domains with university prefix are strictly rejected`() {
-        assertFalse(UniversityDomains.isAllowedUniversityDomain("attacker@fakedu.ac.in.scam.com"))
+    fun `unsupported TLDs and spoofed non-allowed domains are strictly rejected`() {
+        assertFalse(UniversityDomains.isAllowedUniversityDomain("user@proton.me"))
         assertFalse(UniversityDomains.isAllowedUniversityDomain("phish@iitm.ac.in.badsite.org"))
         assertFalse(UniversityDomains.isAllowedUniversityDomain("scam@annauniv.edu.evil.net"))
         assertFalse(UniversityDomains.isAllowedUniversityDomain("fraud@vit.ac.in-phish.ru"))
+        assertFalse(UniversityDomains.isAllowedUniversityDomain("user@com"))
     }
 
     @Test

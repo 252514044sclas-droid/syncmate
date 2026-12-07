@@ -71,7 +71,7 @@ fun VerifyEmailScreen(
             )
 
             Text(
-                text = "Enter the 6-digit verification code sent to your .edu email address.",
+                text = "Enter the 6-digit verification code sent to your registered email address.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary,
                 modifier = Modifier.padding(top = 8.dp, bottom = 20.dp)

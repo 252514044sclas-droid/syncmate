@@ -37,7 +37,8 @@ interface AuthRepository {
         bio: String,
         preferredLeaseTerm: String? = null,
         maxBudget: Double? = null,
-        preferredLocation: String? = null
+        preferredLocation: String? = null,
+        profilePictureUrl: String? = null
     ): Result<User>
     suspend fun deleteAccount(): Result<Unit>
     suspend fun signOut()
@@ -79,20 +80,28 @@ class FirebaseAuthRepositoryImpl(
             } else {
                 val email = firebaseUser.email ?: ""
                 val isVerified = firebaseUser.isEmailVerified && UniversityDomains.isAllowedUniversityDomain(email)
+                
+                // Read directly from secure preferences first so the UI responds immediately!
+                val hasCompletedQuizLocal = appPreferences?.hasCompletedQuiz ?: false
+                
                 val immediateUser = User(
                     id = firebaseUser.uid,
                     name = firebaseUser.displayName ?: email.substringBefore("@").replace(".", " ").replaceFirstChar { it.uppercase() },
                     email = email,
-                    university = "University",
+                    university = appPreferences?.savedUniversity ?: "University",
                     isVerified = isVerified,
-                    bio = "Student looking for verified housing and roommates.",
-                    hasCompletedQuiz = false
+                    bio = appPreferences?.savedBio ?: "Student looking for verified housing and roommates.",
+                    hasCompletedQuiz = hasCompletedQuizLocal
                 )
                 trySend(immediateUser)
 
                 launch(Dispatchers.IO) {
                     val firestoreUser = com.example.syncmate.data.firestore.SyncMateFirestore.getUserAsync(firebaseUser.uid)
                     if (firestoreUser != null) {
+                        appPreferences?.hasCompletedQuiz = firestoreUser.hasCompletedQuiz
+                        appPreferences?.savedName = firestoreUser.name
+                        appPreferences?.savedUniversity = firestoreUser.university
+                        appPreferences?.savedBio = firestoreUser.bio
                         trySend(firestoreUser.copy(isVerified = isVerified))
                     }
                 }
@@ -143,11 +152,12 @@ class FirebaseAuthRepositoryImpl(
                 university = "University",
                 isVerified = isVerified,
                 bio = "Student looking for verified sublets and compatible roommates.",
-                hasCompletedQuiz = false
+                hasCompletedQuiz = appPreferences?.hasCompletedQuiz ?: false
             )).copy(isVerified = isVerified)
 
             appPreferences?.savedUserId = user.id
             appPreferences?.userEmail = user.email
+            appPreferences?.hasCompletedQuiz = user.hasCompletedQuiz
             appPreferences?.savedName = user.name
             appPreferences?.savedUniversity = user.university
             com.example.syncmate.data.firestore.SyncMateFirestore.saveUser(user)
@@ -177,6 +187,7 @@ class FirebaseAuthRepositoryImpl(
                 )
                 appPreferences?.savedUserId = devUid
                 appPreferences?.userEmail = trimmedEmail
+                appPreferences?.hasCompletedQuiz = user.hasCompletedQuiz
                 appPreferences?.savedName = user.name
                 appPreferences?.savedUniversity = user.university
                 devUser.value = user
@@ -240,6 +251,7 @@ class FirebaseAuthRepositoryImpl(
 
             appPreferences?.savedUserId = newUser.id
             appPreferences?.userEmail = newUser.email
+            appPreferences?.hasCompletedQuiz = newUser.hasCompletedQuiz
             appPreferences?.savedName = newUser.name
             appPreferences?.savedUniversity = newUser.university
             com.example.syncmate.data.firestore.SyncMateFirestore.saveUser(newUser)
@@ -259,6 +271,7 @@ class FirebaseAuthRepositoryImpl(
                 )
                 appPreferences?.savedUserId = devUid
                 appPreferences?.userEmail = trimmedEmail
+                appPreferences?.hasCompletedQuiz = newUser.hasCompletedQuiz
                 appPreferences?.savedName = newUser.name
                 appPreferences?.savedUniversity = newUser.university
                 devUser.value = newUser
@@ -311,7 +324,8 @@ class FirebaseAuthRepositoryImpl(
         bio: String,
         preferredLeaseTerm: String?,
         maxBudget: Double?,
-        preferredLocation: String?
+        preferredLocation: String?,
+        profilePictureUrl: String?
     ): Result<User> = withContext(Dispatchers.IO) {
         val firebaseUser = firebaseAuth.currentUser
             ?: return@withContext Result.failure(IllegalStateException("User is not logged in."))
@@ -335,6 +349,7 @@ class FirebaseAuthRepositoryImpl(
             preferredLeaseTerm = preferredLeaseTerm ?: existing?.preferredLeaseTerm ?: "Summer 2026",
             maxBudget = maxBudget ?: existing?.maxBudget ?: 15000.0,
             preferredLocation = preferredLocation ?: existing?.preferredLocation ?: "Near Campus / Metro",
+            profilePictureUrl = profilePictureUrl ?: existing?.profilePictureUrl ?: "",
             hasCompletedQuiz = true
         )
 
@@ -345,6 +360,10 @@ class FirebaseAuthRepositoryImpl(
                 firebaseUser.updateProfile(updates).await()
             } catch (_: Exception) {}
         }
+
+        appPreferences?.hasCompletedQuiz = true
+        appPreferences?.savedName = updatedUser.name
+        appPreferences?.savedUniversity = updatedUser.university
 
         com.example.syncmate.data.firestore.SyncMateFirestore.saveUser(updatedUser)
         Result.success(updatedUser)

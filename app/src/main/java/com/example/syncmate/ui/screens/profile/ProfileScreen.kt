@@ -123,7 +123,7 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            StatBadge(text = "VERIFIED STUDENT (.EDU)", backgroundColor = EmeraldSuccess)
+            StatBadge(text = "VERIFIED USER", backgroundColor = EmeraldSuccess)
 
             Spacer(modifier = Modifier.height(24.dp))
 

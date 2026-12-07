@@ -32,17 +32,18 @@ object UniversityDomains {
         "sastra.edu",
         "unom.ac.in",
         "iiit.ac.in",
-        // Universal Academic / Student TLDs
+        // Universal Academic & Commercial TLDs
         "edu",
         "ac.in",
-        "edu.in"
+        "edu.in",
+        "com"
     )
 
     fun isAllowedUniversityDomain(email: String): Boolean {
         if (!email.contains("@")) return false
         val localPart = email.substringBefore("@").trim()
         val domain = email.substringAfter("@").trim().lowercase()
-        if (localPart.isBlank() || domain.isBlank()) return false
+        if (localPart.isBlank() || domain.isBlank() || !domain.contains(".")) return false
         if (ALLOWED_DOMAINS.contains(domain)) return true
         return ALLOWED_DOMAINS.any { allowed ->
             domain == allowed || domain.endsWith(".$allowed")

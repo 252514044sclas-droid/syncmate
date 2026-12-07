@@ -1,4 +1,4 @@
-  location,city,city_code,locality_tier,national_tier,room_type,room_type_code,area_sqft,bedrooms,bathrooms,lease_duration_months,monthly_rent_inr
+                      location,city,city_code,locality_tier,national_tier,room_type,room_type_code,area_sqft,bedrooms,bathrooms,lease_duration_months,monthly_rent_inr
 Potheri,Chennai,0,3,3,Shared PG,0,191,1,1.0,6,6800.0
 Adyar,Chennai,0,0,1,1BHK,3,651,1,1.0,12,24400.0
 Begumpet,Hyderabad,5,2,2,Shared PG,0,178,1,1.0,6,6400.0

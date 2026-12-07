@@ -95,6 +95,7 @@ class AuthViewModel(
         preferredLeaseTerm: String? = null,
         maxBudget: Double? = null,
         preferredLocation: String? = null,
+        profilePictureUrl: String? = null,
         onSuccess: () -> Unit
     ) {
         if (name.isBlank()) {
@@ -108,7 +109,7 @@ class AuthViewModel(
 
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isProfileSaving = true, profileSaveError = null, profileSaveSuccess = false)
-            val result = authRepository.updateProfile(name, university, bio, preferredLeaseTerm, maxBudget, preferredLocation)
+            val result = authRepository.updateProfile(name, university, bio, preferredLeaseTerm, maxBudget, preferredLocation, profilePictureUrl)
             result.onSuccess { updatedUser ->
                 _uiState.value = _uiState.value.copy(
                     isProfileSaving = false,

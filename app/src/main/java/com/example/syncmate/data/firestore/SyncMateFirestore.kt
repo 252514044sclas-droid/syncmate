@@ -279,6 +279,7 @@ object SyncMateFirestore {
             val user = snapshot.toObject(User::class.java)
             if (user != null) {
                 localUserCache[userId] = user
+                // Optional: Update SharedPreferences here if we had access to appPreferences
             }
             user
         } catch (e: Exception) {

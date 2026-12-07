@@ -59,6 +59,10 @@ class AppPreferences(context: Context) {
     var savedPreferredLocation: String?
         get() = prefs.getString("saved_preferred_location", null)
         set(value) = prefs.edit().putString("saved_preferred_location", value).apply()
+        
+    var hasCompletedQuiz: Boolean
+        get() = prefs.getBoolean("has_completed_quiz", false)
+        set(value) = prefs.edit().putBoolean("has_completed_quiz", value).apply()
 
     var darkModeEnabled: Boolean
         get() = prefs.getBoolean("dark_mode", true)

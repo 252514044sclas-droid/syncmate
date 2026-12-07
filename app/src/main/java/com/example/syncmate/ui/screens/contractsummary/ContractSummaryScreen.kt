@@ -217,7 +217,116 @@ fun ContractSummaryScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(16.dp))
+
+                if (!isNotALease) {
+                    val riskScore = summary.overallRiskScore ?: 0
+                    val highCount = summary.flaggedClauses.count {
+                        it.severity.equals("HIGH", true) || it.severity.equals("CRITICAL", true)
+                    }
+                    val hasCritical = summary.flaggedClauses.any { it.severity.equals("CRITICAL", true) }
+                    val positives = mutableListOf<String>()
+                    val risks = mutableListOf<String>()
+
+                    if (summary.flaggedClauses.isEmpty()) {
+                        positives.add("No risky or unfair clauses detected in the agreement.")
+                    } else if (highCount == 0) {
+                        positives.add("No high-severity or critical legal traps detected.")
+                    }
+                    val rent = summary.monthlyRent
+                    val deposit = summary.securityDeposit
+                    if (rent != null && deposit != null) {
+                        if (deposit <= rent * 2.0) {
+                            positives.add("Security deposit is within standard 2-month housing norms.")
+                        } else {
+                            risks.add("Security deposit exceeds 2x monthly rent.")
+                        }
+                    }
+                    summary.noticePeriodDays?.let { days ->
+                        if (days <= 30) positives.add("Reasonable $days-day notice period.")
+                        else if (days > 45) risks.add("Long $days-day notice period limits flexibility.")
+                    }
+                    if (highCount > 0) {
+                        risks.add("$highCount high/critical clause(s) require negotiation before signing.")
+                    } else if (summary.flaggedClauses.isNotEmpty()) {
+                        risks.add("${summary.flaggedClauses.size} clause(s) flagged for review.")
+                    }
+                    if (positives.isEmpty()) {
+                        positives.add("Standard lease structure recognized—verify terms before paying.")
+                    }
+
+                    val (decisionLabel, decisionColor, headline) = when {
+                        riskScore >= 60 || hasCritical || (rent != null && deposit != null && deposit > rent * 3.0) ->
+                            Triple("NOT RECOMMENDED AS-IS", androidx.compose.ui.graphics.Color(0xFFEF4444), "High legal or financial risk detected. Renegotiate before signing.")
+                        riskScore >= 30 || highCount > 0 || summary.flaggedClauses.size >= 3 ->
+                            Triple("NEGOTIATE FIRST", AmberWarning, "Worth considering if you negotiate the flagged clauses in writing.")
+                        else ->
+                            Triple("WORTH LEASING", EmeraldSuccess, "Overall terms look student-friendly with low legal risk.")
+                    }
+
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = SlateCard),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, decisionColor.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Worth Leasing / Renting?",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary
+                                )
+                                StatBadge(text = decisionLabel, backgroundColor = decisionColor)
+                            }
+                            Text(
+                                text = headline,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary,
+                                modifier = Modifier.padding(top = 6.dp, bottom = 10.dp)
+                            )
+                            Text(
+                                text = "Positive Signals",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = EmeraldSuccess
+                            )
+                            positives.forEach { p ->
+                                Text(
+                                    text = "• $p",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary,
+                                    modifier = Modifier.padding(top = 2.dp)
+                                )
+                            }
+                            if (risks.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "Key Risks",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AmberWarning
+                                )
+                                risks.forEach { r ->
+                                    Text(
+                                        text = "• $r",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TextSecondary,
+                                        modifier = Modifier.padding(top = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+                }
 
                 Text(
                     text = "Flagged Clauses Requiring Negotiation (${summary.flaggedClauses.size})",

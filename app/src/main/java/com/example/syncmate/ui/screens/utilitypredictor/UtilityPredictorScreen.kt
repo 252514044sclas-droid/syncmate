@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -48,6 +50,9 @@ fun UtilityPredictorScreen(
 
     var bedrooms by remember { mutableStateOf("") }
     var season by remember { mutableStateOf("") }
+    var location by remember { mutableStateOf("") }
+    var sqft by remember { mutableStateOf("") }
+    var hasAc by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -82,6 +87,24 @@ fun UtilityPredictorScreen(
             )
 
             AppTextField(
+                value = location,
+                onValueChange = { location = it },
+                label = "Locality",
+                placeholder = "e.g. Guindy (Chennai)"
+            )
+            
+            Spacer(modifier = Modifier.height(14.dp))
+            
+            AppTextField(
+                value = sqft,
+                onValueChange = { sqft = it },
+                label = "Floor Area (sq ft)",
+                placeholder = "e.g. 650"
+            )
+            
+            Spacer(modifier = Modifier.height(14.dp))
+
+            AppTextField(
                 value = bedrooms,
                 onValueChange = { bedrooms = it },
                 label = "Number of Roommates / Bedrooms",
@@ -96,6 +119,18 @@ fun UtilityPredictorScreen(
                 label = "Season",
                 placeholder = "e.g. Summer, Monsoon, Winter"
             )
+            
+            Spacer(modifier = Modifier.height(14.dp))
+            
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = hasAc,
+                    onCheckedChange = { hasAc = it }
+                )
+                Text("Includes Air Conditioning (AC)", color = TextPrimary)
+            }
 
             Spacer(modifier = Modifier.height(20.dp))
 
@@ -103,15 +138,18 @@ fun UtilityPredictorScreen(
                 text = "Estimate Utility Bills (INR)",
                 isLoading = uiState.isLoading,
                 onClick = {
+                    val facilitiesList = mutableListOf("WiFi")
+                    if (hasAc) facilitiesList.add("AC")
+                    
                     predictionViewModel.predictFairRent(
-                        location = "Adyar, Chennai",
-                        sqFtStr = "800",
+                        location = location.trim().ifEmpty { "Adyar, Chennai" },
+                        sqFtStr = sqft.trim().ifEmpty { "650" },
                         bedroomsStr = bedrooms.trim().ifEmpty { "2" },
                         bathroomsStr = "1.0",
                         roomType = "Apartment",
                         leaseDurationStr = "3",
                         season = season.trim().ifEmpty { "Summer" },
-                        facilities = listOf("AC", "WiFi")
+                        facilities = facilitiesList
                     )
                 }
             )
