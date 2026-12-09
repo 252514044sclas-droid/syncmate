@@ -147,7 +147,7 @@ fun ProfileScreen(
             }
 
             if (!user?.bio.isNullOrEmpty()) {
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(40.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -188,7 +188,7 @@ fun ProfileScreen(
                 }
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(40.dp))
         }
     }
 }

@@ -1,0 +1,51 @@
+package com.example.syncmate.data.model
+
+data class PropertyListing(
+    val listingId: String = "",
+    val ownerId: String = "",
+    val ownerName: String = "",
+    val ownerUniversity: String = "",
+    val isVerifiedOwner: Boolean = true,
+    val title: String = "",
+    val description: String = "",
+    val city: String = "Chennai",
+    val locality: String = "",
+    val roomType: String = "Private Room",
+    val areaSqFt: Int = 450,
+    val bedrooms: Int = 1,
+    val hasAc: Boolean = true,
+    val monthlyRentINR: Double = 0.0,
+    val securityDepositINR: Double = 0.0,
+    val leaseDurationMonths: Int = 11,
+    val amenities: List<String> = emptyList(),
+    val imageUrls: List<String> = emptyList(),
+    val aiFairRentINR: Double = 0.0,
+    val scamRiskScore: Int = 5,
+    val aiVerdict: String = "Verified Safe",
+    val status: String = "ACTIVE",
+    val createdAt: Long = System.currentTimeMillis()
+) {
+    fun toHousingListing(isSaved: Boolean = false): HousingListing = HousingListing(
+        id = listingId,
+        title = title,
+        address = if (locality.isNotBlank() && city.isNotBlank()) "$locality, $city" else locality.ifBlank { city },
+        priceMonthly = monthlyRentINR,
+        bedrooms = bedrooms,
+        bathrooms = 1.0,
+        roomType = roomType,
+        isFurnished = true,
+        utilitiesIncluded = false,
+        duration = "$leaseDurationMonths Months Lease",
+        description = description,
+        imageUrls = imageUrls,
+        ownerName = ownerName.ifBlank { "Verified Student" },
+        ownerEmail = "",
+        ownerPhone = "",
+        isVerifiedStudent = isVerifiedOwner,
+        distanceToCampus = "0.5 km",
+        riskScore = scamRiskScore,
+        predictedFairRent = if (aiFairRentINR > 0) aiFairRentINR else monthlyRentINR,
+        isSaved = isSaved,
+        amenities = amenities
+    )
+}

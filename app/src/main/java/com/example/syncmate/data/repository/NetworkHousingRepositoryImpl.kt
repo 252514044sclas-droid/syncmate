@@ -23,9 +23,17 @@ class NetworkHousingRepositoryImpl(
     private val repositoryScope = CoroutineScope(Dispatchers.IO)
 
     init {
-        // Ensure Room database is seeded with verified starter listings if empty
+        // Observe real-time Firestore listings and sync into Room
+        com.example.syncmate.data.firestore.SyncMateFirestore.observeActivePropertyListings { remoteListings ->
+            repositoryScope.launch {
+                try {
+                    val existing = housingDao.getAllListings()
+                    val remoteDomain = remoteListings.map { it.toHousingListing(isSaved = false) }
+                    housingDao.insertListings(remoteDomain.map { it.toEntity() })
+                } catch (_: Exception) {}
+            }
+        }
         repositoryScope.launch {
-            seedRoomIfEmpty()
             refreshListings()
         }
     }
@@ -170,174 +178,5 @@ class NetworkHousingRepositoryImpl(
 }
 
 object DefaultHousingListings {
-    fun getSeedListings(): List<HousingListing> = listOf(
-        HousingListing(
-            id = "lst_1",
-            title = "Modern 1BHK Sublet Near Engineering Campus",
-            address = "Adyar, Chennai",
-            priceMonthly = 14500.0,
-            bedrooms = 1,
-            bathrooms = 1.0,
-            roomType = "Private Room",
-            isFurnished = true,
-            utilitiesIncluded = true,
-            duration = "Summer Sublet (May 15 - Aug 15, 2026)",
-            description = "Spacious private bedroom with attached bath in a modern apartment near IIT Madras / Anna University. Fully furnished with high-speed WiFi included.",
-            ownerName = "Sarah Chen",
-            ownerEmail = "sarah.c@university.edu",
-            ownerPhone = "+91 98401 23456",
-            isVerifiedStudent = true,
-            distanceToCampus = "0.4 km",
-            riskScore = 4,
-            predictedFairRent = 14000.0,
-            isSaved = true
-        ),
-        HousingListing(
-            id = "lst_2",
-            title = "Luxury Studio at Student Hub",
-            address = "Koramangala, Bengaluru",
-            priceMonthly = 22000.0,
-            bedrooms = 1,
-            bathrooms = 1.0,
-            roomType = "Entire Studio",
-            isFurnished = true,
-            utilitiesIncluded = false,
-            duration = "Fall Semester Sublet (Sep 1 - Dec 20, 2026)",
-            description = "Full studio apartment available for summer sublease near tech park and colleges. Top floor view, rooftop terrace access, washing machine, study desk, and power backup.",
-            ownerName = "Marcus Vance",
-            ownerEmail = "mvance@student.edu",
-            ownerPhone = "+91 98801 34567",
-            isVerifiedStudent = true,
-            distanceToCampus = "0.8 km",
-            riskScore = 8,
-            predictedFairRent = 21500.0,
-            isSaved = false
-        ),
-        HousingListing(
-            id = "lst_3",
-            title = "Cozy Private Room in 3BHK Flat",
-            address = "Kothrud, Pune",
-            priceMonthly = 9500.0,
-            bedrooms = 3,
-            bathrooms = 2.0,
-            roomType = "Private Room",
-            isFurnished = true,
-            utilitiesIncluded = false,
-            duration = "Immediate Move-in (Available Now)",
-            description = "Charming room in a peaceful student neighborhood near MIT / COEP. Large balcony, two-wheeler parking, bus and metro station directly accessible.",
-            ownerName = "Emily Rodriguez",
-            ownerEmail = "emily.r@university.edu",
-            ownerPhone = "+91 98220 45678",
-            isVerifiedStudent = true,
-            distanceToCampus = "1.2 km",
-            riskScore = 12,
-            predictedFairRent = 9200.0,
-            isSaved = true
-        ),
-        HousingListing(
-            id = "lst_4",
-            title = "Spacious 2BHK Sublet - Gated Community",
-            address = "Hitec City, Hyderabad",
-            priceMonthly = 18500.0,
-            bedrooms = 2,
-            bathrooms = 2.0,
-            roomType = "Entire Apartment",
-            isFurnished = true,
-            utilitiesIncluded = true,
-            duration = "Full Academic Year Sublet (11 Months)",
-            description = "Looking for a responsible student to sublet 2BHK unit near IIIT Hyderabad. Great amenities including gym, study lounges, security, and power backup.",
-            ownerName = "David Kim",
-            ownerEmail = "dkim@university.edu",
-            ownerPhone = "+91 99490 56789",
-            isVerifiedStudent = true,
-            distanceToCampus = "0.6 km",
-            riskScore = 6,
-            predictedFairRent = 18000.0,
-            isSaved = false
-        ),
-        HousingListing(
-            id = "lst_5",
-            title = "Student Friendly Room Near North Campus",
-            address = "North Campus, Delhi",
-            priceMonthly = 11500.0,
-            bedrooms = 2,
-            bathrooms = 1.0,
-            roomType = "Private Room",
-            isFurnished = true,
-            utilitiesIncluded = true,
-            duration = "Short-Term Internship Sublet (June 1 - July 31, 2026)",
-            description = "Well-ventilated room 5 minutes walk from Vishwavidyalaya Metro and Delhi University colleges. High-speed broadband and clean drinking water setup included.",
-            ownerName = "Aman Sharma",
-            ownerEmail = "aman.s@university.edu",
-            ownerPhone = "+91 98110 67890",
-            isVerifiedStudent = true,
-            distanceToCampus = "0.5 km",
-            riskScore = 5,
-            predictedFairRent = 11000.0,
-            isSaved = false
-        ),
-        HousingListing(
-            id = "lst_6",
-            title = "Lakeview Studio Flat Near IIT Powai",
-            address = "Powai, Mumbai",
-            priceMonthly = 24000.0,
-            bedrooms = 1,
-            bathrooms = 1.0,
-            roomType = "Entire Studio",
-            isFurnished = true,
-            utilitiesIncluded = true,
-            duration = "Immediate Move-in (Available Now)",
-            description = "Scenic studio room with Powai Lake view near IIT Bombay. Modern kitchenette, high-speed WiFi, AC, 24/7 security guard, and elevator access.",
-            ownerName = "Rohan Mehta",
-            ownerEmail = "rohan.m@iitb.ac.in",
-            ownerPhone = "+91 98200 11223",
-            isVerifiedStudent = true,
-            distanceToCampus = "0.3 km",
-            riskScore = 3,
-            predictedFairRent = 23500.0,
-            isSaved = false
-        ),
-        HousingListing(
-            id = "lst_7",
-            title = "Vibrant 2BHK Sublet Near Symbiosis",
-            address = "Viman Nagar, Pune",
-            priceMonthly = 13500.0,
-            bedrooms = 2,
-            bathrooms = 2.0,
-            roomType = "Private Room",
-            isFurnished = true,
-            utilitiesIncluded = false,
-            duration = "Spring Semester Sublet (Jan 5 - Apr 30, 2026)",
-            description = "Bright room with attached balcony near Symbiosis campus and Phoenix Mall. Full kitchen, high-speed internet, washing machine, and maid service included.",
-            ownerName = "Priya Deshmukh",
-            ownerEmail = "priya.d@symbiosis.edu",
-            ownerPhone = "+91 98900 33445",
-            isVerifiedStudent = true,
-            distanceToCampus = "0.7 km",
-            riskScore = 4,
-            predictedFairRent = 13000.0,
-            isSaved = false
-        ),
-        HousingListing(
-            id = "lst_8",
-            title = "Modern Shared Room Near OMR IT Corridor",
-            address = "OMR, Chennai",
-            priceMonthly = 7800.0,
-            bedrooms = 3,
-            bathrooms = 3.0,
-            roomType = "Shared Room",
-            isFurnished = true,
-            utilitiesIncluded = true,
-            duration = "Full Academic Year Sublet (11 Months)",
-            description = "Affordable twin sharing room near Sholinganallur and Siruseri IT corridor colleges. Food mess available, AC, power backup, study desk, and bike parking.",
-            ownerName = "Karthik Subramanian",
-            ownerEmail = "karthik.s@university.edu",
-            ownerPhone = "+91 98402 44556",
-            isVerifiedStudent = true,
-            distanceToCampus = "1.5 km",
-            riskScore = 2,
-            predictedFairRent = 7500.0,
-            isSaved = false
-        )
-    )
+    fun getSeedListings(): List<HousingListing> = emptyList()
 }

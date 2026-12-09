@@ -114,6 +114,18 @@ fun ListingDetailsScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        val coverUrl = listing.imageUrls.firstOrNull()?.takeIf { it.isNotBlank() }
+                        if (coverUrl != null) {
+                            com.example.syncmate.ui.screens.home.ListingCoverImage(
+                                url = coverUrl,
+                                contentDescription = listing.title,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(190.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                            )
+                            Spacer(modifier = Modifier.height(14.dp))
+                        }
                         StatBadge(text = "VERIFIED STUDENT HOUSING", backgroundColor = EmeraldSuccess)
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(

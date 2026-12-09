@@ -1,5 +1,7 @@
 package com.example.syncmate.ui.screens.home
 
+import androidx.compose.ui.graphics.asImageBitmap
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -416,6 +418,43 @@ fun AiFeatureChip(
 }
 
 @Composable
+fun ListingCoverImage(
+    url: String,
+    contentDescription: String?,
+    modifier: Modifier = Modifier
+) {
+    val decodedBitmap = remember(url) {
+        if (url.startsWith("data:image", ignoreCase = true) && url.contains(",")) {
+            try {
+                val base64Part = url.substringAfter(",")
+                val bytes = android.util.Base64.decode(base64Part, android.util.Base64.DEFAULT)
+                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+    }
+
+    if (decodedBitmap != null) {
+        androidx.compose.foundation.Image(
+            bitmap = decodedBitmap,
+            contentDescription = contentDescription,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = modifier
+        )
+    } else {
+        coil.compose.AsyncImage(
+            model = url,
+            contentDescription = contentDescription,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = modifier
+        )
+    }
+}
+
+@Composable
 fun ListingCardItem(
     listing: HousingListing,
     onClick: () -> Unit,
@@ -426,6 +465,18 @@ fun ListingCardItem(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
+            val coverUrl = listing.imageUrls.firstOrNull()?.takeIf { it.isNotBlank() }
+            if (coverUrl != null) {
+                ListingCoverImage(
+                    url = coverUrl,
+                    contentDescription = listing.title,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(160.dp)
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,

@@ -627,16 +627,43 @@ async def scan_listing(
         data = {}
 
     price = float(data.get("price", 14000))
-    desc = str(data.get("description", "")).lower()
-
+    raw_desc = str(data.get("description", ""))
+    desc = raw_desc.lower()
+    image_urls = data.get("image_urls") or []
     flags = []
-    risk_score = 10
-    if any(k in desc for k in ["wire", "western union", "gift card", "crypto", "advance deposit"]):
-        flags.append("High risk payment method requested")
+    risk_score = 4
+
+    # 1. Run Contract Guard ML text risk model if available
+    if contract_guard_model is not None and len(raw_desc.strip()) >= 10:
+        try:
+            ml_res = contract_guard_model.predict(raw_desc)
+            ml_score = int(round(float(ml_res.get("risk_score", 0))))
+            if ml_score > 0:
+                risk_score = max(risk_score, min(65, int(ml_score * 0.7)))
+        except Exception:
+            pass
+
+    # 2. Listing-specific scam & quality signals
+    if any(k in desc for k in ["wire", "western union", "gift card", "crypto", "advance deposit", "token money", "pay before visit"]):
+        flags.append("High-risk payment method requested")
         risk_score += 45
-    if price < 4000:
+    if any(k in desc for k in ["urgent", "today only", "first come", "send id", "aadhar copy"]):
+        flags.append("High-pressure urgency or premature ID request")
+        risk_score += 15
+    if price < 3500:
         flags.append("Price is suspiciously below campus market rates")
-        risk_score += 35
+        risk_score += 30
+    elif price < 5000:
+        flags.append("Unusually low rent; verify room conditions in person")
+        risk_score += 8
+    if len(raw_desc.strip()) < 25:
+        flags.append("Very short description; ask for full lease terms")
+        risk_score += 12
+    if not image_urls:
+        flags.append("No property photos attached")
+        risk_score += 10
+
+    risk_score = max(2, min(98, risk_score))
 
     return {
         "status": "success",

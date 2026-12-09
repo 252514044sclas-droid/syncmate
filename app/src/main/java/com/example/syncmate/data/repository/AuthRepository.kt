@@ -86,7 +86,9 @@ class FirebaseAuthRepositoryImpl(
                 
                 val immediateUser = User(
                     id = firebaseUser.uid,
-                    name = firebaseUser.displayName ?: email.substringBefore("@").replace(".", " ").replaceFirstChar { it.uppercase() },
+                    name = firebaseUser.displayName?.takeIf { it.isNotBlank() }
+                        ?: appPreferences?.savedName?.takeIf { it.isNotBlank() }
+                        ?: email.substringBefore("@").replace(".", " ").replaceFirstChar { it.uppercase() },
                     email = email,
                     university = appPreferences?.savedUniversity ?: "University",
                     isVerified = isVerified,
@@ -147,7 +149,9 @@ class FirebaseAuthRepositoryImpl(
             val existing = com.example.syncmate.data.firestore.SyncMateFirestore.getUserAsync(firebaseUser.uid)
             val user = (existing ?: User(
                 id = firebaseUser.uid,
-                name = firebaseUser.displayName ?: trimmedEmail.substringBefore("@").replace(".", " ").replaceFirstChar { it.uppercase() },
+                name = firebaseUser.displayName?.takeIf { it.isNotBlank() }
+                    ?: appPreferences?.savedName?.takeIf { it.isNotBlank() }
+                    ?: trimmedEmail.substringBefore("@").replace(".", " ").replaceFirstChar { it.uppercase() },
                 email = trimmedEmail,
                 university = "University",
                 isVerified = isVerified,

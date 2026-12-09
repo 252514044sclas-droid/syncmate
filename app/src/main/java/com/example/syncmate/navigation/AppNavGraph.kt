@@ -501,7 +501,7 @@ fun AppNavGraph(
                     onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
                     onSignOut = {
                         navController.navigate(Screen.Welcome.route) {
-                            popUpTo(Screen.Dashboard.route) { inclusive = true }
+                            popUpTo(0) { inclusive = true }
                         }
                     },
                     onNavigateBack = { navController.popBackStack() }

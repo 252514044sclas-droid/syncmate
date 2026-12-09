@@ -513,6 +513,201 @@ object SyncMateFirestore {
             }
         }
     }
+
+    fun observeListings(onUpdate: (List<com.example.syncmate.data.model.HousingListing>) -> Unit): ListenerRegistration {
+        return db.collection("listings")
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null) return@addSnapshotListener
+                val items = snapshot.documents.mapNotNull { doc ->
+                    try {
+                        @Suppress("UNCHECKED_CAST")
+                        val imageUrls = (doc.get("imageUrls") as? List<String>) ?: emptyList()
+                        @Suppress("UNCHECKED_CAST")
+                        val amenities = (doc.get("amenities") as? List<String>) ?: listOf("WiFi", "AC")
+                        com.example.syncmate.data.model.HousingListing(
+                            id = doc.getString("id") ?: doc.id,
+                            title = doc.getString("title") ?: "Student Sublet",
+                            address = doc.getString("address") ?: "",
+                            priceMonthly = doc.getDouble("priceMonthly") ?: 0.0,
+                            bedrooms = (doc.getLong("bedrooms") ?: 1L).toInt(),
+                            bathrooms = doc.getDouble("bathrooms") ?: 1.0,
+                            roomType = doc.getString("roomType") ?: "Private Room",
+                            isFurnished = doc.getBoolean("isFurnished") ?: true,
+                            utilitiesIncluded = doc.getBoolean("utilitiesIncluded") ?: false,
+                            duration = doc.getString("duration") ?: "Flexible",
+                            description = doc.getString("description") ?: "",
+                            imageUrls = imageUrls,
+                            ownerName = doc.getString("ownerName") ?: "Student",
+                            ownerEmail = doc.getString("ownerEmail") ?: "",
+                            ownerPhone = doc.getString("ownerPhone") ?: "",
+                            isVerifiedStudent = doc.getBoolean("isVerifiedStudent") ?: true,
+                            distanceToCampus = doc.getString("distanceToCampus") ?: "0.5 km",
+                            riskScore = (doc.getLong("riskScore") ?: 5L).toInt(),
+                            predictedFairRent = doc.getDouble("predictedFairRent") ?: (doc.getDouble("priceMonthly") ?: 0.0),
+                            isSaved = false,
+                            amenities = amenities
+                        )
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+                onUpdate(items)
+            }
+    }
+
+    fun saveListing(listing: com.example.syncmate.data.model.HousingListing, ownerId: String = "") {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val data = mapOf(
+                    "id" to listing.id,
+                    "title" to listing.title,
+                    "address" to listing.address,
+                    "priceMonthly" to listing.priceMonthly,
+                    "bedrooms" to listing.bedrooms,
+                    "bathrooms" to listing.bathrooms,
+                    "roomType" to listing.roomType,
+                    "isFurnished" to listing.isFurnished,
+                    "utilitiesIncluded" to listing.utilitiesIncluded,
+                    "duration" to listing.duration,
+                    "description" to listing.description,
+                    "imageUrls" to listing.imageUrls,
+                    "ownerName" to listing.ownerName,
+                    "ownerEmail" to listing.ownerEmail,
+                    "ownerPhone" to listing.ownerPhone,
+                    "isVerifiedStudent" to listing.isVerifiedStudent,
+                    "distanceToCampus" to listing.distanceToCampus,
+                    "riskScore" to listing.riskScore,
+                    "predictedFairRent" to listing.predictedFairRent,
+                    "amenities" to listing.amenities,
+                    "ownerId" to ownerId,
+                    "createdAt" to System.currentTimeMillis()
+                )
+                db.collection("listings").document(listing.id).set(data).await()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    fun observeActivePropertyListings(
+        onUpdate: (List<com.example.syncmate.data.model.PropertyListing>) -> Unit
+    ): ListenerRegistration {
+        return db.collection("listings")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null) return@addSnapshotListener
+                val items = snapshot.documents.mapNotNull { doc ->
+                    try {
+                        val status = doc.getString("status") ?: "ACTIVE"
+                        if (status != "ACTIVE") return@mapNotNull null
+                        @Suppress("UNCHECKED_CAST")
+                        val imageUrls = (doc.get("imageUrls") as? List<String>) ?: emptyList()
+                        @Suppress("UNCHECKED_CAST")
+                        val amenities = (doc.get("amenities") as? List<String>) ?: listOf("WiFi", "AC")
+                        val address = doc.getString("address") ?: ""
+                        val city = doc.getString("city") ?: address.substringAfterLast(",", "Chennai").trim().ifBlank { "Chennai" }
+                        val locality = doc.getString("locality") ?: address.substringBefore(",").trim()
+                        val rent = doc.getDouble("monthlyRentINR") ?: doc.getDouble("priceMonthly") ?: 0.0
+                        val fairRent = doc.getDouble("aiFairRentINR") ?: doc.getDouble("predictedFairRent") ?: rent
+                        val risk = (doc.getLong("scamRiskScore") ?: doc.getLong("riskScore") ?: 5L).toInt()
+                        com.example.syncmate.data.model.PropertyListing(
+                            listingId = doc.getString("listingId") ?: doc.getString("id") ?: doc.id,
+                            ownerId = doc.getString("ownerId") ?: "",
+                            ownerName = doc.getString("ownerName") ?: "Verified Student",
+                            ownerUniversity = doc.getString("ownerUniversity") ?: "University",
+                            isVerifiedOwner = doc.getBoolean("isVerifiedOwner") ?: doc.getBoolean("isVerifiedStudent") ?: true,
+                            title = doc.getString("title") ?: "Student Sublet",
+                            description = doc.getString("description") ?: "",
+                            city = city,
+                            locality = locality,
+                            roomType = doc.getString("roomType") ?: "Private Room",
+                            areaSqFt = (doc.getLong("areaSqFt") ?: 450L).toInt(),
+                            bedrooms = (doc.getLong("bedrooms") ?: 1L).toInt(),
+                            hasAc = doc.getBoolean("hasAc") ?: true,
+                            monthlyRentINR = rent,
+                            securityDepositINR = doc.getDouble("securityDepositINR") ?: (rent * 2),
+                            leaseDurationMonths = (doc.getLong("leaseDurationMonths") ?: 11L).toInt(),
+                            amenities = amenities,
+                            imageUrls = imageUrls,
+                            aiFairRentINR = fairRent,
+                            scamRiskScore = risk,
+                            aiVerdict = doc.getString("aiVerdict") ?: if (risk < 35) "Verified Safe" else "Review Recommended",
+                            status = status,
+                            createdAt = doc.getLong("createdAt") ?: 0L
+                        )
+                    } catch (_: Exception) {
+                        null
+                    }
+                }.sortedByDescending { it.createdAt }
+                onUpdate(items)
+            }
+    }
+
+    suspend fun savePropertyListing(listing: com.example.syncmate.data.model.PropertyListing): Result<Unit> =
+        kotlinx.coroutines.withContext(Dispatchers.IO) {
+            try {
+                val id = listing.listingId.ifBlank { "listing_${System.currentTimeMillis()}" }
+                val address = if (listing.locality.isNotBlank()) "${listing.locality}, ${listing.city}" else listing.city
+                val data = mapOf(
+                    "listingId" to id,
+                    "id" to id,
+                    "ownerId" to listing.ownerId,
+                    "ownerName" to listing.ownerName,
+                    "ownerUniversity" to listing.ownerUniversity,
+                    "isVerifiedOwner" to listing.isVerifiedOwner,
+                    "isVerifiedStudent" to listing.isVerifiedOwner,
+                    "title" to listing.title,
+                    "description" to listing.description,
+                    "city" to listing.city,
+                    "locality" to listing.locality,
+                    "address" to address,
+                    "roomType" to listing.roomType,
+                    "areaSqFt" to listing.areaSqFt,
+                    "bedrooms" to listing.bedrooms,
+                    "hasAc" to listing.hasAc,
+                    "monthlyRentINR" to listing.monthlyRentINR,
+                    "priceMonthly" to listing.monthlyRentINR,
+                    "securityDepositINR" to listing.securityDepositINR,
+                    "leaseDurationMonths" to listing.leaseDurationMonths,
+                    "amenities" to listing.amenities,
+                    "imageUrls" to listing.imageUrls,
+                    "aiFairRentINR" to listing.aiFairRentINR,
+                    "predictedFairRent" to listing.aiFairRentINR,
+                    "scamRiskScore" to listing.scamRiskScore,
+                    "riskScore" to listing.scamRiskScore,
+                    "aiVerdict" to listing.aiVerdict,
+                    "status" to listing.status,
+                    "createdAt" to listing.createdAt
+                )
+                db.collection("listings").document(id).set(data).await()
+                Result.success(Unit)
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+    fun observeSavedListingIds(userId: String, onUpdate: (Set<String>) -> Unit): ListenerRegistration? {
+        if (userId.isBlank()) return null
+        return db.collection("users").document(userId).collection("saved_listings")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null) return@addSnapshotListener
+                onUpdate(snapshot.documents.map { it.id }.toSet())
+            }
+    }
+
+    fun setListingSaved(userId: String, listingId: String, saved: Boolean) {
+        if (userId.isBlank() || listingId.isBlank()) return
+        scope.launch(Dispatchers.IO) {
+            try {
+                val ref = db.collection("users").document(userId).collection("saved_listings").document(listingId)
+                if (saved) {
+                    ref.set(mapOf("savedAt" to System.currentTimeMillis())).await()
+                } else {
+                    ref.delete().await()
+                }
+            } catch (_: Exception) {}
+        }
+    }
 }
 
 class CompositeListenerRegistration(private val listeners: List<ListenerRegistration>) : ListenerRegistration {
