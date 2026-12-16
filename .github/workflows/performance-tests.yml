@@ -1,0 +1,35 @@
+name: Load and Performance Testing
+
+on:
+  workflow_dispatch:
+    inputs:
+      users:
+        description: 'Number of virtual users'
+        required: false
+        default: '10'
+      duration:
+        description: 'Test duration (e.g. 20s)'
+        required: false
+        default: '20s'
+
+jobs:
+  locust-load-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Backend & Locust
+        run: pip install -r requirements.txt locust
+      - name: Start FastAPI & Run Headless Locust
+        run: |
+          mkdir -p testing/performance/reports
+          uvicorn main:app --host 127.0.0.1 --port 8000 &
+          sleep 5
+          locust -f testing/performance/scripts/locustfile.py --headless -u ${{ inputs.users }} -r 2 -t ${{ inputs.duration }} --host http://127.0.0.1:8000 --csv=testing/performance/reports/locust
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance-reports
+          path: testing/performance/reports/

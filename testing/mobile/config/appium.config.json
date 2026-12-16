@@ -1,0 +1,9 @@
+{
+  "platformName": "Android",
+  "automationName": "UiAutomator2",
+  "appPackage": "com.example.syncmate",
+  "appActivity": "com.example.syncmate.MainActivity",
+  "noReset": false,
+  "newCommandTimeout": 120,
+  "notes": "Requires Android SDK, Appium 2.x, and app-debug.apk built via ./gradlew assembleDebug"
+}

@@ -1,0 +1,33 @@
+name: Website Automated Testing
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths: [ 'testing/website/**' ]
+
+jobs:
+  website-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Playwright
+        working-directory: testing/website
+        run: |
+          npm init -y
+          npm install -D @playwright/test
+          npx playwright install chromium
+      - name: Run Playwright Smoke Tests
+        if: env.SYNCMATE_WEB_URL != ''
+        env:
+          SYNCMATE_WEB_URL: ${{ vars.SYNCMATE_WEB_URL }}
+        working-directory: testing/website
+        run: npx playwright test --config=config/playwright.config.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: website-test-reports
+          path: testing/website/reports/
