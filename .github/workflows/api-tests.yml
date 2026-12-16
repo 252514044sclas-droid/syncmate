@@ -1,0 +1,29 @@
+name: Backend API & Unit Tests (Pytest)
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'main.py', 'ml/**', 'testing/api/**' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  api-pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Dependencies
+        run: pip install -r requirements.txt pytest httpx
+      - name: Run FastAPI Pytest Suite
+        run: |
+          mkdir -p testing/api/reports
+          pytest testing/api --junitxml=testing/api/reports/junit.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-pytest-reports
+          path: testing/api/reports/
